@@ -266,22 +266,27 @@ window.DOMOTICA_CFG = {
       return r.data;
     },
     Tuya_estado: async function() { var c = await ctx(); var r = await sb.functions.invoke('tuya-api', { body: { acao: 'estado', org_id: c.orgId } }); if (r.error) throw new Error(r.error.message || 'Falha ao ler o estado.'); return r.data; },
-    HA_vinculos: async function() {   /* aparelhos reais da ponte domotica_ponte (Home Assistant) */
+    HA_vinculos: async function() {   /* aparelhos reais da ponte domotica_ponte (Home Assistant), por ponto OU por tecla de interruptor */
       var c = await ctx();
-      var rows = must(await sb.from('dispositivos_externos').select('id, ponto_id, plan_id, nome, dominio, comando_permitido, estado_dispositivo(estado, conectividade, mudou_em)').eq('org_id', c.orgId).not('ponto_id', 'is', null));
+      var rows = must(await sb.from('dispositivos_externos').select('id, ponto_id, plan_id, interruptor_id, tecla, nome, dominio, comando_permitido, estado_dispositivo(estado, conectividade, mudou_em)').eq('org_id', c.orgId).or('ponto_id.not.is.null,interruptor_id.not.is.null'));
       return rows.map(function(r) {
         var e = r.estado_dispositivo || {};
         var on = e.estado ? !['off', 'unavailable', 'unknown', 'idle'].includes(e.estado) : null;
-        return { id: r.id, ponto_id: r.ponto_id, plan_id: r.plan_id, nome: r.nome, dominio: r.dominio, comando_permitido: !!r.comando_permitido, estado: on === null ? null : { on: on }, conectividade: e.conectividade, estado_em: e.mudou_em };
+        return { id: r.id, ponto_id: r.ponto_id, plan_id: r.plan_id, interruptor_id: r.interruptor_id, tecla: r.tecla, nome: r.nome, dominio: r.dominio, comando_permitido: !!r.comando_permitido, estado: on === null ? null : { on: on }, conectividade: e.conectividade, estado_em: e.mudou_em };
       });
     },
     HA_todos: async function() {   /* todos os aparelhos da ponte domotica_ponte, vinculados ou não, para a tela de vincular */
       var c = await ctx();
-      return must(await sb.from('dispositivos_externos').select('id, ponto_id, plan_id, nome, dominio, area, origem, comando_permitido').eq('org_id', c.orgId).is('removido_em', null).order('nome'));
+      return must(await sb.from('dispositivos_externos').select('id, ponto_id, plan_id, interruptor_id, tecla, nome, dominio, area, origem, comando_permitido').eq('org_id', c.orgId).is('removido_em', null).order('nome'));
     },
     HA_vincular: async function(id, pontoId, planId) {
       await ctx();
-      must(await sb.from('dispositivos_externos').update({ ponto_id: pontoId || null, plan_id: pontoId ? (planId || null) : null }).eq('id', id));
+      must(await sb.from('dispositivos_externos').update({ ponto_id: pontoId || null, interruptor_id: null, tecla: null, plan_id: pontoId ? (planId || null) : null }).eq('id', id));
+      return { ok: true };
+    },
+    HA_vincularTecla: async function(id, interruptorId, tecla, planId) {
+      await ctx();
+      must(await sb.from('dispositivos_externos').update({ ponto_id: null, interruptor_id: interruptorId || null, tecla: interruptorId ? (parseInt(tecla, 10) || 1) : null, plan_id: interruptorId ? (planId || null) : null }).eq('id', id));
       return { ok: true };
     },
     HA_permitir: async function(id, permitido) {
@@ -3138,20 +3143,36 @@ setInterval(async () => { if (S.tab !== 'v3d' || !T3.ok || window.PLANTA_VIEW ||
 S.ha = { lista: [], erro: '', busy: {}, todos: [], erroTodos: '' };
 async function carregaHA() { if (window.PLANTA_VIEW) return; try { S.ha.lista = (await gas('HA_vinculos')) || []; S.ha.erro = ''; } catch (e) { S.ha.lista = []; S.ha.erro = e.message; } }
 function vincHA(pontoId) { const L = S.ha && S.ha.lista; return L ? L.find(v => v.ponto_id === pontoId && (!S.planoId || !v.plan_id || v.plan_id === S.planoId)) : null; }
+function vincTeclaHA(sw, t) { const L = S.ha && S.ha.lista; return L ? L.find(v => v.interruptor_id === sw && v.tecla === t && (!S.planoId || !v.plan_id || v.plan_id === S.planoId)) : null; }
 /** liga/desliga o aparelho real pela ponte HA; fica "pendente" até o próximo poll confirmar o estado real */
 async function haPush(pontoId, on) {
   const v = vincHA(pontoId); if (!v) return; if (S.ha.busy[v.id]) return toast('Aguarde: o comando anterior ainda está sendo enviado.');
   S.ha.busy[v.id] = true; const d = T3.devs[pontoId], nome = d ? (M.nomeDe(d.p) || 'Aparelho') : 'Aparelho';
   try {
-    await gas('HA_comandar', v.id, on);
+    const r = await gas('HA_comandar', v.id, on); v.estado = { on: r.on };
     toast(nome + ' — comando enviado, confirmando…', 2500);
   } catch (e) { toast('Não consegui comandar ' + nome + ': ' + e.message, 7000); }
+  finally { S.ha.busy[v.id] = false; }
+}
+/** tecla do interruptor ligada a um canal de HA: o clique comanda o canal (sem ponto próprio, ex.: tomada embutida) */
+async function haPushTecla(v, sw, tec) {
+  if (S.ha.busy[v.id]) return toast('Aguarde: o comando anterior ainda está sendo enviado.');
+  const novo = !(v.estado && v.estado.on); S.ha.busy[v.id] = true;
+  try {
+    const r = await gas('HA_comandar', v.id, novo); v.estado = { on: r.on };
+    atualizaTeclas3(); toast('Tecla ' + tec + ' — comando enviado, confirmando…', 2500);
+  } catch (e) { toast('Não consegui acionar a tecla: ' + e.message, 7000); }
   finally { S.ha.busy[v.id] = false; }
 }
 function aplicaEstadosHA(avisar) {
   if (!T3.devs) return;
   S.ha.lista.forEach(v => {
-    const d = v.ponto_id && T3.devs[v.ponto_id]; if (!d || !v.estado || typeof v.estado.on !== 'boolean') return;
+    if (!v.estado || typeof v.estado.on !== 'boolean') return;
+    if (v.interruptor_id) {   /* tecla sem ponto próprio: só atualiza as teclas (não há "d" direto pra tocar) */
+      if (S.ha.busy[v.id]) return;
+      return;   /* atualizaTeclas3(), chamado no fim desta função, já lê vincTeclaHA e aplica o estado na tecla */
+    }
+    const d = v.ponto_id && T3.devs[v.ponto_id]; if (!d) return;
     if (T3.on3[v.ponto_id] === v.estado.on && d.A.__on === v.estado.on) return;
     const mudou = estaOn3(d.p) !== v.estado.on; T3.on3[v.ponto_id] = v.estado.on; d.A.set(v.estado.on); d.A.__on = v.estado.on;
     if (avisar && mudou) toast((M.nomeDe(d.p) || 'Aparelho') + (v.estado.on ? ' ligado' : ' desligado') + ' (mudou no aparelho real)');
@@ -3165,18 +3186,33 @@ function renderHA() {
   const box = $('#haBox'); if (!box) return; if (window.PLANTA_VIEW) { box.innerHTML = ''; return; }
   const L = S.ha.todos || []; if (!L.length) { box.innerHTML = ''; return; }
   let h = '<div class="card"><b>🏠 Aparelhos reais (Home Assistant)</b>';
-  h += '<div class="note" style="margin:6px 0">Vincule cada aparelho a um ponto da planta. "Permitir comando" libera clicar nele pra comandar de verdade (sem isso, o 3D só mostra o estado).</div>';
+  h += '<div class="note" style="margin:6px 0">Vincule cada aparelho a um ponto da planta ou a uma tecla de interruptor (ex.: tomada embutida). "Permitir comando" libera clicar pra comandar de verdade (sem isso, o 3D só mostra o estado).</div>';
   if (S.ha.erroTodos) h += '<div class="note" style="color:var(--er)">' + esc(S.ha.erroTodos) + '</div>';
   const usados = new Set(L.filter(v => v.ponto_id).map(v => v.ponto_id));
   L.forEach(v => {
-    const p = v.ponto_id ? getById(P.pontos, v.ponto_id) : null;
+    const p = v.ponto_id ? getById(P.pontos, v.ponto_id) : null, sw = v.interruptor_id ? getById(P.pontos, v.interruptor_id) : null;
     const opts = P.pontos.filter(x => !M.ehMovel(x) && (!usados.has(x.id) || x.id === v.ponto_id));
     h += '<div class="row" style="margin-top:6px"><div style="flex:2"><b>' + esc(v.nome) + '</b><div class="note">' + esc(v.dominio || '') + (v.area ? ' · ' + esc(v.area) : '') + '</div></div>';
-    h += v.ponto_id
-      ? '<div class="note" style="flex:2">→ ' + esc(p ? M.nomeDe(p) : '(ponto removido)') + '</div><label class="note" style="flex:1"><input type="checkbox" data-ha="permitir" data-id="' + v.id + '"' + (v.comando_permitido ? ' checked' : '') + '> permitir comando</label><button class="danger" data-ha="desv" data-id="' + v.id + '">Desvincular</button>'
-      : '<select data-ha="sel" data-id="' + v.id + '" style="flex:2"><option value="">— ponto da planta —</option>' + opts.map(x => '<option value="' + esc(x.id) + '">' + esc(M.nomeDe(x)) + '</option>').join('') + '</select><button data-ha="vinc" data-id="' + v.id + '">Vincular</button>';
+    if (v.ponto_id || v.interruptor_id) {
+      const destino = v.ponto_id ? (p ? M.nomeDe(p) : '(ponto removido)') : (rotTeclaSw(sw || {}, v.tecla) + ' de "' + (sw ? M.nomeDe(sw) : '(interruptor removido)') + '"');
+      h += '<div class="note" style="flex:2">→ ' + esc(destino) + '</div><label class="note" style="flex:1"><input type="checkbox" data-ha="permitir" data-id="' + v.id + '"' + (v.comando_permitido ? ' checked' : '') + '> permitir comando</label><button class="danger" data-ha="desv" data-id="' + v.id + '">Desvincular</button>';
+    } else h += '<select data-ha="sel" data-id="' + v.id + '" style="flex:2"><option value="">— ponto da planta —</option>' + opts.map(x => '<option value="' + esc(x.id) + '">' + esc(M.nomeDe(x)) + '</option>').join('') + '</select><button data-ha="vinc" data-id="' + v.id + '">Vincular</button>';
     h += '</div>';
   });
+  const interruptores = P.pontos.filter(p => p.tipo === 'interruptor' || p.tipo === 'botao'), naoVinculados = L.filter(v => !v.ponto_id && !v.interruptor_id);
+  if (interruptores.length) {
+    h += '<div class="sec">Teclas de interruptor (ex.: tomada embutida)</div>';
+    interruptores.forEach(sw => {
+      const n = canaisSw(sw); let linhas = '';
+      for (let t = 1; t <= n; t++) {
+        const v = vincTeclaHA(sw.id, t);
+        linhas += '<div class="row" style="margin-top:4px"><div style="flex:1;min-width:96px">' + esc(rotTeclaSw(sw, t)) + '</div>' +
+          (v ? '<div class="note" style="flex:3">→ ' + esc(v.nome) + '</div><button class="danger" data-ha="tdesv" data-id="' + v.id + '">Tirar</button>'
+             : '<select data-ha="tsel" data-sw="' + esc(sw.id) + '" data-t="' + t + '" style="flex:3"><option value="">— aparelho —</option>' + naoVinculados.map(x => '<option value="' + esc(x.id) + '">' + esc(x.nome) + '</option>').join('') + '</select><button data-ha="tvinc" data-sw="' + esc(sw.id) + '" data-t="' + t + '">Vincular</button>') + '</div>';
+      }
+      h += '<div class="card"><b>' + esc(M.nomeDe(sw)) + '</b>' + linhas + '</div>';
+    });
+  }
   box.innerHTML = h + '</div>';
 }
 async function haAcao(e) {
@@ -3189,6 +3225,12 @@ async function haAcao(e) {
       const sel = document.querySelector('[data-ha=sel][data-id="' + id + '"]'); if (!sel || !sel.value) return toast('Escolha o ponto da planta.');
       if (!S.planoId) await salvar(true);
       await gas('HA_vincular', id, sel.value, S.planoId); toast('Vinculado.');
+    }
+    else if (a === 'tdesv') { await gas('HA_vincularTecla', id, null, null); toast('Tecla desvinculada.'); }
+    else if (a === 'tvinc') {
+      const sw = b.dataset.sw, t = +b.dataset.t, sel = document.querySelector('[data-ha=tsel][data-sw="' + sw + '"][data-t="' + t + '"]'); if (!sel || !sel.value) return toast('Escolha o aparelho.');
+      if (!S.planoId) await salvar(true);
+      await gas('HA_vincularTecla', sel.value, sw, t, S.planoId); toast('Tecla ' + t + ' vinculada.');
     } else return;
     await carregaHATodos(); renderHA(); await carregaHA(); aplicaEstadosHA(false);
   } catch (err) { toast('Erro: ' + err.message, 7000); }
@@ -3890,16 +3932,17 @@ function renderSwVirtual() {
     el.addEventListener('click', e => { if (e.target.closest('.swx')) return fechaSwVirtual(); const b = e.target.closest('[data-swk]'); if (b) alternarTecla3(S.swv, +b.dataset.swk); }); }
   const n = canaisSw(sw), cols = n === 3 ? 3 : n === 1 ? 1 : n === 2 ? 2 : 2; let teclas = '';
   for (let t = 1; t <= n; t++) {
-    const luzes = P.ligacoes.filter(l => l.de === sw.id && (l.tecla || 1) === t).map(l => getById(P.pontos, l.para)).filter(Boolean), v = vincTecla(sw.id, t);
-    let on = luzes.some(q => estaOn3(q)); if (v && v.estado && typeof v.estado.on === 'boolean') on = v.estado.on;
-    const nome = luzes.map(q => M.nomeDe(q)).join(', ') || (ehTomadaSw(sw, t) ? rotTeclaSw(sw, t) + (v ? '' : ' · sem canal') : (v ? (v.nome || 'canal') : 'sem aparelho'));
-    teclas += '<button class="swk' + (on ? ' on' : '') + (v && S.tuya.busy[v.id] ? ' busy' : '') + '" data-swk="' + t + '" title="' + rotTeclaSw(sw, t) + '"><span class="swn">' + esc(nome) + '</span><span class="led"></span></button>';
+    const luzes = P.ligacoes.filter(l => l.de === sw.id && (l.tecla || 1) === t).map(l => getById(P.pontos, l.para)).filter(Boolean), v = vincTecla(sw.id, t), vh = !v && vincTeclaHA(sw.id, t);
+    let on = luzes.some(q => estaOn3(q)); if (v && v.estado && typeof v.estado.on === 'boolean') on = v.estado.on; else if (vh && vh.estado && typeof vh.estado.on === 'boolean') on = vh.estado.on;
+    const nome = luzes.map(q => M.nomeDe(q)).join(', ') || (v ? (v.nome || 'canal') : vh ? (vh.nome || 'canal') : (ehTomadaSw(sw, t) ? rotTeclaSw(sw, t) + ' · sem canal' : 'sem aparelho'));
+    teclas += '<button class="swk' + (on ? ' on' : '') + ((v && S.tuya.busy[v.id]) || (vh && S.ha.busy[vh.id]) ? ' busy' : '') + '" data-swk="' + t + '" title="' + rotTeclaSw(sw, t) + '"><span class="swn">' + esc(nome) + '</span><span class="led"></span></button>';
   }
   el.innerHTML = '<div class="swh"><b>' + esc(M.nomeDe(sw)) + '</b><button class="swx" title="Fechar (Esc)">✕</button></div><div class="swg" style="grid-template-columns:repeat(' + cols + ',auto)">' + teclas + '</div>';
 }
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && S.swv) fechaSwVirtual(); });
 function alternarTecla3(sw, tec) {
   { const vt = !window.PLANTA_VIEW && vincTecla(sw, tec); if (vt) return tuyaPushTecla(vt, sw, tec); }
+  { const vh = !window.PLANTA_VIEW && vincTeclaHA(sw, tec); if (vh) return vh.comando_permitido ? haPushTecla(vh, sw, tec) : toast('Essa tecla vem do Home Assistant — ainda não está liberada para comando.'); }
   const ds = P.ligacoes.filter(l => l.de === sw && (l.tecla || 1) === tec).map(l => T3.devs[l.para]).filter(Boolean);
   if (!ds.length) return toast('Esta tecla não tem aparelho vinculado.');
   const novo = !ds.every(d => estaOn3(d.p)); ds.forEach(d => { if (!window.PLANTA_VIEW && vincTuya(d.p.id)) { tuyaPush(d.p.id, novo); return; } if (!window.PLANTA_VIEW && vincHA(d.p.id)) { const v = vincHA(d.p.id); if (v.comando_permitido) haPush(d.p.id, novo); return; } T3.on3[d.p.id] = novo; d.A.set(novo); alexaPush(d.p.id, novo); }); atualizaTeclas3();
@@ -3908,7 +3951,8 @@ function alternarTecla3(sw, tec) {
 function atualizaTeclas3() {
   if (S.swv) setTimeout(renderSwVirtual, 0);
   P.pontos.forEach(sw => { const d = T3.devs[sw.id]; if (!d || !d.A.teclas) return;
-    d.A.teclas.forEach(k => { const ds = P.ligacoes.filter(l => l.de === sw.id && (l.tecla || 1) === k.i + 1).map(l => T3.devs[l.para]).filter(Boolean); const vt = vincTecla(sw.id, k.i + 1); d.A.setTecla(k.i, vt && vt.estado && typeof vt.estado.on === 'boolean' ? vt.estado.on : ds.some(x => estaOn3(x.p))); }); });
+    d.A.teclas.forEach(k => { const ds = P.ligacoes.filter(l => l.de === sw.id && (l.tecla || 1) === k.i + 1).map(l => T3.devs[l.para]).filter(Boolean); const vt = vincTecla(sw.id, k.i + 1), vh = vincTeclaHA(sw.id, k.i + 1);
+      d.A.setTecla(k.i, vt && vt.estado && typeof vt.estado.on === 'boolean' ? vt.estado.on : (vh && vh.estado && typeof vh.estado.on === 'boolean' ? vh.estado.on : ds.some(x => estaOn3(x.p)))); }); });
 }
 window.Planta3D = { T3, alternarTecla3, alternarDisp3, estaOn3: p => estaOn3(p) };
 /* 3D sempre de UM ambiente (o escolhido em #com3): carrega só as paredes, aberturas, pontos e móveis dele */
