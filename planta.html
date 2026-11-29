@@ -266,6 +266,15 @@ window.DOMOTICA_CFG = {
       return r.data;
     },
     Tuya_estado: async function() { var c = await ctx(); var r = await sb.functions.invoke('tuya-api', { body: { acao: 'estado', org_id: c.orgId } }); if (r.error) throw new Error(r.error.message || 'Falha ao ler o estado.'); return r.data; },
+    HA_vinculos: async function() {   /* aparelhos reais da ponte domotica_ponte (Home Assistant), só leitura por enquanto */
+      var c = await ctx();
+      var rows = must(await sb.from('dispositivos_externos').select('id, ponto_id, plan_id, nome, dominio, estado_dispositivo(estado, conectividade, mudou_em)').eq('org_id', c.orgId).not('ponto_id', 'is', null));
+      return rows.map(function(r) {
+        var e = r.estado_dispositivo || {};
+        var on = e.estado ? !['off', 'unavailable', 'unknown', 'idle'].includes(e.estado) : null;
+        return { id: r.id, ponto_id: r.ponto_id, plan_id: r.plan_id, nome: r.nome, dominio: r.dominio, estado: on === null ? null : { on: on }, conectividade: e.conectividade, estado_em: e.mudou_em };
+      });
+    },
     Alexa_alternar: async function(id, on) {
       await ctx(); var r = await sb.functions.invoke('alexa-notificar', { body: { endpoint_id: id, on: !!on } });
       if (r.error) throw new Error(r.error.message || 'Falha ao avisar a Alexa.'); return r.data;
@@ -2839,7 +2848,7 @@ async function abrir3d() {
       }
     })();
   }
-  await carregaAlexa(); await carregaTuya(); resize3d(); build3d(true); prepararBrilho();
+  await carregaAlexa(); await carregaTuya(); await carregaHA(); resize3d(); build3d(true); prepararBrilho();
 }
 function resize3d() { const c = $('#c3d'), w = c.clientWidth, h = c.clientHeight; if (!T3.ren || !w || !h) return; T3.ren.setSize(w, h); if (T3.comp) T3.comp.setSize(w, h); if (T3.wake) T3.wake(700); T3.cam.aspect = w / h; T3.cam.updateProjectionMatrix(); }
 function peDe(c) { return (c && c.pe) || P.peDireito; }
@@ -3075,6 +3084,22 @@ function aplicaEstadosTuya(avisar) {
   atualizaTeclas3();
 }
 setInterval(async () => { if (S.tab !== 'v3d' || !T3.ok || window.PLANTA_VIEW || document.hidden || !S.tuya.lista.length) return; try { if (Date.now() - (S.tuya.t || 0) > 12000) { S.tuya.t = Date.now(); await gas('Tuya_estado'); } S.tuya.lista = (await gas('Tuya_vinculos')) || S.tuya.lista; aplicaEstadosTuya(true); } catch (e) { } }, 3500);
+
+/* ===================== Home Assistant / domotica_ponte: estado real, só leitura por enquanto (sem canal de comando) ===================== */
+S.ha = { lista: [], erro: '' };
+async function carregaHA() { if (window.PLANTA_VIEW) return; try { S.ha.lista = (await gas('HA_vinculos')) || []; S.ha.erro = ''; } catch (e) { S.ha.lista = []; S.ha.erro = e.message; } }
+function vincHA(pontoId) { const L = S.ha && S.ha.lista; return L ? L.find(v => v.ponto_id === pontoId && (!S.planoId || !v.plan_id || v.plan_id === S.planoId)) : null; }
+function aplicaEstadosHA(avisar) {
+  if (!T3.devs) return;
+  S.ha.lista.forEach(v => {
+    const d = v.ponto_id && T3.devs[v.ponto_id]; if (!d || !v.estado || typeof v.estado.on !== 'boolean') return;
+    if (T3.on3[v.ponto_id] === v.estado.on && d.A.__on === v.estado.on) return;
+    const mudou = estaOn3(d.p) !== v.estado.on; T3.on3[v.ponto_id] = v.estado.on; d.A.set(v.estado.on); d.A.__on = v.estado.on;
+    if (avisar && mudou) toast((M.nomeDe(d.p) || 'Aparelho') + (v.estado.on ? ' ligado' : ' desligado') + ' (mudou no aparelho real)');
+  });
+  atualizaTeclas3();
+}
+setInterval(async () => { if (S.tab !== 'v3d' || !T3.ok || window.PLANTA_VIEW || document.hidden || !S.ha.lista.length) return; try { S.ha.lista = (await gas('HA_vinculos')) || S.ha.lista; aplicaEstadosHA(true); } catch (e) { } }, 3500);
 function renderTuya() {
   const box = $('#tuyaBox'); if (!box) return; if (window.PLANTA_VIEW) { box.innerHTML = ''; return; }
   const T = S.tuya; let h = '<div class="card"><b>🔌 Aparelhos reais (Tuya / Smart Life)</b>';
@@ -3744,7 +3769,7 @@ function rotaVinculo3(a, b, ca, cb, yA, yB, tetoB) {
   return pts;
 }
 
-function alternarDisp3(id) { const d = T3.devs[id]; if (!d) return; const novo = !estaOn3(d.p); if (!window.PLANTA_VIEW && vincTuya(id)) { tuyaPush(id, novo); return; } T3.manualOn = T3.manualOn || {}; T3.manualOn[id] = true;   /* o clique direto manda: o aparelho-sem-vínculo não é mais pisado pelo interruptor real da tecla */ T3.on3[id] = novo; d.A.set(novo); atualizaTeclas3(); alexaPush(id, novo); toast((M.nomeDe(d.p) || 'Aparelho') + (novo ? ' ligado' : ' desligado')); }
+function alternarDisp3(id) { const d = T3.devs[id]; if (!d) return; const novo = !estaOn3(d.p); if (!window.PLANTA_VIEW && vincTuya(id)) { tuyaPush(id, novo); return; } if (!window.PLANTA_VIEW && vincHA(id)) return toast('Esse aparelho vem do Home Assistant — ainda não dá para comandar pelo 3D.'); T3.manualOn = T3.manualOn || {}; T3.manualOn[id] = true;   /* o clique direto manda: o aparelho-sem-vínculo não é mais pisado pelo interruptor real da tecla */ T3.on3[id] = novo; d.A.set(novo); atualizaTeclas3(); alexaPush(id, novo); toast((M.nomeDe(d.p) || 'Aparelho') + (novo ? ' ligado' : ' desligado')); }
 /** áreas de toque que crescem com o afastamento da câmera: sempre ~34 px na tela (até 4x o tamanho real) */
 let _texMk;
 function texMarcador() { if (_texMk) return _texMk; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#ff7a00'; x.beginPath(); x.arc(32, 32, 28, 0, 7); x.fill(); x.lineWidth = 5; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = '#fff'; x.fillRect(26, 17, 12, 30); _texMk = new THREE.CanvasTexture(c); return _texMk; }
@@ -3782,7 +3807,7 @@ function alternarTecla3(sw, tec) {
   { const vt = !window.PLANTA_VIEW && vincTecla(sw, tec); if (vt) return tuyaPushTecla(vt, sw, tec); }
   const ds = P.ligacoes.filter(l => l.de === sw && (l.tecla || 1) === tec).map(l => T3.devs[l.para]).filter(Boolean);
   if (!ds.length) return toast('Esta tecla não tem aparelho vinculado.');
-  const novo = !ds.every(d => estaOn3(d.p)); ds.forEach(d => { if (!window.PLANTA_VIEW && vincTuya(d.p.id)) { tuyaPush(d.p.id, novo); return; } T3.on3[d.p.id] = novo; d.A.set(novo); alexaPush(d.p.id, novo); }); atualizaTeclas3();
+  const novo = !ds.every(d => estaOn3(d.p)); ds.forEach(d => { if (!window.PLANTA_VIEW && vincTuya(d.p.id)) { tuyaPush(d.p.id, novo); return; } if (!window.PLANTA_VIEW && vincHA(d.p.id)) return; T3.on3[d.p.id] = novo; d.A.set(novo); alexaPush(d.p.id, novo); }); atualizaTeclas3();
   toast(ds.length + ' aparelho' + (ds.length > 1 ? 's' : '') + (novo ? ' ligado' : ' desligado') + (ds.length > 1 ? 's' : ''));
 }
 function atualizaTeclas3() {
