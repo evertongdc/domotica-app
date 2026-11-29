@@ -2721,6 +2721,19 @@ async function abrir3d() {
     c.insertBefore(T3.ren.domElement, c.firstChild);
     T3.ren.shadowMap.enabled = true; T3.ren.shadowMap.autoUpdate = false; T3.ren.shadowMap.type = THREE.PCFSoftShadowMap; if (THREE.NOVO) T3.ren.outputColorSpace = THREE.SRGBColorSpace; else T3.ren.outputEncoding = THREE.sRGBEncoding;
     T3.scene = new THREE.Scene(); T3.scene.background = new THREE.Color(0xe9eef5);
+    /* zoom da roda/trackpad ancorado no ponteiro: precisa ser registrado ANTES do OrbitControls (mesmo elemento: quem registra
+       primeiro roda primeiro) pra poder cancelar o dolly padrão dele (que sempre zoom no alvo, não no ponteiro) com stopImmediatePropagation.
+       A pinça por toque não passa por "wheel" nesta versão do three.js, então continua intacta (ainda ancorada no alvo). */
+    T3.ren.domElement.addEventListener('wheel', e => {
+      if (T3.fp.on) return; e.preventDefault(); e.stopImmediatePropagation();
+      const r = T3.ren.domElement.getBoundingClientRect(), ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      const ray = new THREE.Raycaster(); ray.setFromCamera(ndc, T3.cam);
+      const hs = ray.intersectObjects(T3.grp.children, true).filter(h => h.object.visible !== false && !(h.object.userData && h.object.userData.proxy));
+      let alvo = hs[0] && hs[0].point;
+      if (!alvo) { const plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), -T3.ctl.target.y), p = new THREE.Vector3(); alvo = ray.ray.intersectPlane(plano, p) || T3.ctl.target.clone(); }
+      const f = Math.exp(clamp(e.deltaY, -60, 60) * 0.0015);
+      T3.cam.position.lerp(alvo, 1 - f); T3.ctl.target.lerp(alvo, 1 - f); T3.ctl.update();
+    }, { passive: false });
     T3.cam = new THREE.PerspectiveCamera(40, 1, 5, 12000); T3.ctl = new THREE.OrbitControls(T3.cam, T3.ren.domElement); T3.ctl.enableDamping = true;
     T3.amb = new THREE.AmbientLight(0xffffff, .5); T3.scene.add(T3.amb); T3.hemi = new THREE.HemisphereLight(0x8fa4c8, 0x1a1410, 0); T3.scene.add(T3.hemi); const d = new THREE.DirectionalLight(0xffffff, .5); d.position.set(600, 1400, 500); d.castShadow = true; d.shadow.mapSize.set(2048, 2048); d.shadow.bias = -0.0005; d.shadow.normalBias = .8; T3.scene.add(d); T3.scene.add(d.target); T3.sun = d;
     T3.grp = new THREE.Group(); T3.scene.add(T3.grp); T3.ok = true;
@@ -3816,8 +3829,8 @@ function renderSwVirtual() {
   const n = canaisSw(sw), cols = n === 3 ? 3 : n === 1 ? 1 : n === 2 ? 2 : 2; let teclas = '';
   for (let t = 1; t <= n; t++) {
     const luzes = P.ligacoes.filter(l => l.de === sw.id && (l.tecla || 1) === t).map(l => getById(P.pontos, l.para)).filter(Boolean), v = vincTecla(sw.id, t), vh = !v && vincTeclaHA(sw.id, t);
-    let on = luzes.some(q => estaOn3(q)); if (v && v.estado && typeof v.estado.on === 'boolean') on = v.estado.on; else if (vh && vh.estado && typeof vh.estado.on === 'boolean') on = vh.estado.on;
-    const nome = luzes.map(q => M.nomeDe(q)).join(', ') || (v ? (v.nome || 'canal') : vh ? (vh.nome || 'canal') : (ehTomadaSw(sw, t) ? rotTeclaSw(sw, t) + ' · sem canal' : 'sem aparelho'));
+    let on = luzes.some(q => estaOn3(q)); if (v && v.estado && typeof v.estado.on === 'boolean') on = v.estado.on; else if (vh && vh.estado && typeof vh.estado.on === 'boolean') on = vh.estado.on; else if (!luzes.length) on = !!(T3.manualTecla && T3.manualTecla[sw.id + '|' + t]);
+    const nome = luzes.map(q => M.nomeDe(q)).join(', ') || (v ? (v.nome || 'canal') : vh ? (vh.nome || 'canal') : rotTeclaSw(sw, t));
     teclas += '<button class="swk' + (on ? ' on' : '') + ((v && S.tuya.busy[v.id]) || (vh && S.ha.busy[vh.id]) ? ' busy' : '') + '" data-swk="' + t + '" title="' + rotTeclaSw(sw, t) + '"><span class="swn">' + esc(nome) + '</span><span class="led"></span></button>';
   }
   el.innerHTML = '<div class="swh"><b>' + esc(M.nomeDe(sw)) + '</b><button class="swx" title="Fechar (Esc)">✕</button></div><div class="swg" style="grid-template-columns:repeat(' + cols + ',auto)">' + teclas + '</div>';
@@ -3827,7 +3840,10 @@ function alternarTecla3(sw, tec) {
   { const vt = !window.PLANTA_VIEW && vincTecla(sw, tec); if (vt) return tuyaPushTecla(vt, sw, tec); }
   { const vh = !window.PLANTA_VIEW && vincTeclaHA(sw, tec); if (vh) return vh.comando_permitido ? haPushTecla(vh, sw, tec) : toast('Essa tecla vem do Home Assistant — ainda não está liberada para comando.'); }
   const ds = P.ligacoes.filter(l => l.de === sw && (l.tecla || 1) === tec).map(l => T3.devs[l.para]).filter(Boolean);
-  if (!ds.length) return toast('Esta tecla não tem aparelho vinculado.');
+  if (!ds.length) {   /* sem luz nem aparelho vinculado (ex.: tomada embutida): liga/desliga só visual, como qualquer ponto sem vínculo */
+    T3.manualTecla = T3.manualTecla || {}; const k = sw + '|' + tec, novo = !T3.manualTecla[k]; T3.manualTecla[k] = novo; atualizaTeclas3();
+    const swp = getById(P.pontos, sw); toast(rotTeclaSw(swp || {}, tec) + (novo ? ' ligada' : ' desligada')); return;
+  }
   const novo = !ds.every(d => estaOn3(d.p)); ds.forEach(d => { if (!window.PLANTA_VIEW && vincTuya(d.p.id)) { tuyaPush(d.p.id, novo); return; } if (!window.PLANTA_VIEW && vincHA(d.p.id)) { const v = vincHA(d.p.id); if (v.comando_permitido) haPush(d.p.id, novo); return; } T3.on3[d.p.id] = novo; d.A.set(novo); alexaPush(d.p.id, novo); }); atualizaTeclas3();
   toast(ds.length + ' aparelho' + (ds.length > 1 ? 's' : '') + (novo ? ' ligado' : ' desligado') + (ds.length > 1 ? 's' : ''));
 }
@@ -3835,7 +3851,7 @@ function atualizaTeclas3() {
   if (S.swv) setTimeout(renderSwVirtual, 0);
   P.pontos.forEach(sw => { const d = T3.devs[sw.id]; if (!d || !d.A.teclas) return;
     d.A.teclas.forEach(k => { const ds = P.ligacoes.filter(l => l.de === sw.id && (l.tecla || 1) === k.i + 1).map(l => T3.devs[l.para]).filter(Boolean); const vt = vincTecla(sw.id, k.i + 1), vh = vincTeclaHA(sw.id, k.i + 1);
-      d.A.setTecla(k.i, vt && vt.estado && typeof vt.estado.on === 'boolean' ? vt.estado.on : (vh && vh.estado && typeof vh.estado.on === 'boolean' ? vh.estado.on : ds.some(x => estaOn3(x.p)))); }); });
+      d.A.setTecla(k.i, vt && vt.estado && typeof vt.estado.on === 'boolean' ? vt.estado.on : (vh && vh.estado && typeof vh.estado.on === 'boolean' ? vh.estado.on : (ds.length ? ds.some(x => estaOn3(x.p)) : !!(T3.manualTecla && T3.manualTecla[sw.id + '|' + (k.i + 1)])))); }); });
 }
 window.Planta3D = { T3, alternarTecla3, alternarDisp3, estaOn3: p => estaOn3(p) };
 /* 3D sempre de UM ambiente (o escolhido em #com3): carrega só as paredes, aberturas, pontos e móveis dele */
