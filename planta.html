@@ -245,7 +245,7 @@ window.DOMOTICA_CFG = {
       return must(await sb.from('alexa_endpoints').insert(Object.assign({ org_id: c.orgId, client_id: o.clienteId }, linha)).select('id').single());
     },
     Alexa_excluir: async function(id) { await ctx(); must(await sb.from('alexa_endpoints').delete().eq('id', id)); return { ok: true }; },
-    Tuya_vinculos: async function() { var c = await ctx(); return must(await sb.from('tuya_vinculos').select('id, plan_id, ponto_id, interruptor_id, tecla, device_id, dp_code, nome, estado, estado_em').eq('org_id', c.orgId)); },
+    Tuya_vinculos: async function() { var c = await ctx(); return must(await sb.from('tuya_vinculos').select('id, plan_id, ponto_id, interruptor_id, tecla, device_id, dp_code, nome, estado, estado_em, critico').eq('org_id', c.orgId)); },
     Tuya_salvar: async function(o) {
       var c = await ctx(), linha = { plan_id: UUID.test(o.planId || '') ? o.planId : null, ponto_id: o.interruptorId ? null : (o.pontoId || null), interruptor_id: o.interruptorId || null, tecla: o.interruptorId ? (parseInt(o.tecla, 10) || 1) : null, device_id: String(o.deviceId || ''), dp_code: String(o.dpCode || ''), nome: String(o.nome || '').slice(0, 80), updated_at: new Date().toISOString() };
       if (!linha.device_id || !linha.dp_code) throw new Error('Escolha o aparelho e o canal.');
@@ -300,6 +300,14 @@ window.DOMOTICA_CFG = {
     } });
   }
   window.google = { script: { run: mk(function() {}, function() {}) } };
+  // Tempo real do tuya_vinculos (confirmação do comando chega aqui, sem esperar o próximo poll).
+  // Não passa pelo mk()/gas() porque é um retorno contínuo (callback), não uma promessa única.
+  window.DOMOTICA_TUYA_REALTIME = async function(cb) {
+    var c = await ctx();
+    return sb.channel('tuya_vinculos_' + c.orgId)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'tuya_vinculos', filter: 'org_id=eq.' + c.orgId }, function(payload) { cb(payload.new); })
+      .subscribe();
+  };
   window.addEventListener('load', function() { ctx().catch(function() {}); });
 })();
 </script>
@@ -2848,7 +2856,7 @@ async function abrir3d() {
       }
     })();
   }
-  await carregaAlexa(); await carregaTuya(); await carregaHA(); resize3d(); build3d(true); prepararBrilho();
+  await carregaAlexa(); await carregaTuya(); await carregaHA(); assinaRealtimeTuya(); resize3d(); build3d(true); prepararBrilho();
 }
 function resize3d() { const c = $('#c3d'), w = c.clientWidth, h = c.clientHeight; if (!T3.ren || !w || !h) return; T3.ren.setSize(w, h); if (T3.comp) T3.comp.setSize(w, h); if (T3.wake) T3.wake(700); T3.cam.aspect = w / h; T3.cam.updateProjectionMatrix(); }
 function peDe(c) { return (c && c.pe) || P.peDireito; }
@@ -3048,18 +3056,24 @@ function renderAlexa() {
   box.innerHTML = h;
 }
 
-/* ===================== Tuya / Smart Life: aparelhos reais comandados pelo 3D ===================== */
-S.tuya = { lista: [], disp: null, erro: '', t: 0, busy: {} };
+/* ===================== Tuya / Smart Life: aparelhos reais comandados pelo 3D =====================
+   O comando volta rápido (só manda e já responde); a confirmação física chega depois, sozinha, pelo
+   Supabase Realtime (ou pelo poll de 3,5 s, se o Realtime cair). Equipamento crítico (hoje nenhum,
+   dpComandavel só libera switch/switch_N) nunca aparece "ligado" enquanto não vier confirmado=true. */
+S.tuya = { lista: [], disp: null, erro: '', t: 0, busy: {}, realtimeOk: false };
 async function carregaTuya() { if (window.PLANTA_VIEW) return; try { S.tuya.lista = (await gas('Tuya_vinculos')) || []; S.tuya.erro = ''; } catch (e) { S.tuya.lista = []; S.tuya.erro = e.message; } }
 function vincTuya(pontoId) { const L = S.tuya && S.tuya.lista; return L ? L.find(v => v.ponto_id === pontoId && (!S.planoId || !v.plan_id || v.plan_id === S.planoId)) : null; }
-/** liga/desliga o aparelho real; o desenho só muda quando a Tuya devolve o estado do aparelho */
+/** O que mostrar agora: nunca "ligado" para equipamento crítico enquanto a confirmação não chegou. */
+function onEfetivoTuya(v) { if (!v || !v.estado || typeof v.estado.on !== 'boolean') return null; return (v.critico && v.estado.pendente) ? null : v.estado.on; }
+/** liga/desliga o aparelho real; comando volta rápido (pendente), a confirmação chega depois sozinha */
 async function tuyaPush(pontoId, on) {
   const v = vincTuya(pontoId); if (!v) return; if (S.tuya.busy[v.id]) return toast('Aguarde: o comando anterior ainda está sendo enviado.');
-  S.tuya.busy[v.id] = true; const d = T3.devs[pontoId], nome = d ? (M.nomeDe(d.p) || 'Aparelho') : 'Aparelho'; toast('Enviando ao aparelho real…', 3000);
+  S.tuya.busy[v.id] = true; const d = T3.devs[pontoId], nome = d ? (M.nomeDe(d.p) || 'Aparelho') : 'Aparelho';
   try {
-    const r = await gas('Tuya_comandar', v.id, on); v.estado = { on: r.on, confirmado: !!r.confirmado };
-    if (d) { T3.on3[pontoId] = r.on; d.A.set(r.on); } atualizaTeclas3();
-    toast(nome + (r.on ? ' ligado' : ' desligado') + (r.confirmado ? ' (confirmado pelo aparelho)' : ' — comando enviado; o aparelho ainda não confirmou'), 4500);
+    const r = await gas('Tuya_comandar', v.id, on); v.estado = { on: r.on, desejado: r.on, confirmado: !!r.confirmado, pendente: !!r.pendente };
+    const efetivo = onEfetivoTuya(v);
+    if (d && efetivo !== null) { T3.on3[pontoId] = efetivo; d.A.set(efetivo); } atualizaTeclas3();
+    toast(nome + ' — comando enviado' + (r.pendente ? ', confirmando…' : (r.confirmado ? ' (confirmado)' : '')), r.pendente ? 2500 : 4500);
   } catch (e) { toast('Não consegui comandar ' + nome + ': ' + e.message, 7000); }
   finally { S.tuya.busy[v.id] = false; }
 }
@@ -3067,21 +3081,37 @@ function vincTecla(sw, t) { const L = S.tuya && S.tuya.lista; return L ? L.find(
 /** tecla do interruptor ligada a um canal: o clique comanda o canal; as luzes ligadas à tecla acompanham o estado confirmado */
 async function tuyaPushTecla(v, sw, tec) {
   if (S.tuya.busy[v.id]) return toast('Aguarde: o comando anterior ainda está sendo enviado.');
-  const novo = !(v.estado && v.estado.on); S.tuya.busy[v.id] = true; toast('Enviando ao interruptor real…', 3000);
+  const novo = !(v.estado && v.estado.on); S.tuya.busy[v.id] = true;
   try {
-    const r = await gas('Tuya_comandar', v.id, novo), est = { on: r.on, confirmado: !!r.confirmado };
-    S.tuya.lista.forEach(x => { if (x.device_id === v.device_id && x.dp_code === v.dp_code) { x.estado = est; const d = x.ponto_id && T3.devs[x.ponto_id]; if (d) { T3.on3[x.ponto_id] = r.on; d.A.set(r.on); } } });
-    P.ligacoes.filter(l => l.de === sw && (l.tecla || 1) === tec).forEach(l => { const d = T3.devs[l.para]; if (d && !vincTuya(l.para) && !(T3.manualOn && T3.manualOn[l.para])) { T3.on3[l.para] = r.on; d.A.set(r.on); } });
-    atualizaTeclas3(); toast('Tecla ' + tec + (r.on ? ' ligada' : ' desligada') + (r.confirmado ? ' (confirmado pelo aparelho)' : ' — comando enviado; o aparelho ainda não confirmou'), 4500);
+    const r = await gas('Tuya_comandar', v.id, novo), est = { on: r.on, desejado: r.on, confirmado: !!r.confirmado, pendente: !!r.pendente };
+    S.tuya.lista.forEach(x => { if (x.device_id === v.device_id && x.dp_code === v.dp_code) { x.estado = est; const d = x.ponto_id && T3.devs[x.ponto_id]; const efetivo = onEfetivoTuya(x); if (d && efetivo !== null) { T3.on3[x.ponto_id] = efetivo; d.A.set(efetivo); } } });
+    const efetivoTecla = (v.critico && r.pendente) ? null : r.on;
+    if (efetivoTecla !== null) P.ligacoes.filter(l => l.de === sw && (l.tecla || 1) === tec).forEach(l => { const d = T3.devs[l.para]; if (d && !vincTuya(l.para) && !(T3.manualOn && T3.manualOn[l.para])) { T3.on3[l.para] = efetivoTecla; d.A.set(efetivoTecla); } });
+    atualizaTeclas3(); toast('Tecla ' + tec + ' — comando enviado' + (r.pendente ? ', confirmando…' : (r.confirmado ? ' (confirmado)' : '')), r.pendente ? 2500 : 4500);
   } catch (e) { toast('Não consegui acionar a tecla: ' + e.message, 7000); }
   finally { S.tuya.busy[v.id] = false; }
 }
 function aplicaEstadosTuya(avisar) {
   if (!T3.devs) return;
-  S.tuya.lista.forEach(v => { if (v.interruptor_id && v.estado && typeof v.estado.on === 'boolean') { P.ligacoes.filter(l => l.de === v.interruptor_id && (l.tecla || 1) === v.tecla).forEach(l => { const d = T3.devs[l.para]; if (d && !vincTuya(l.para) && !(T3.manualOn && T3.manualOn[l.para]) && estaOn3(d.p) !== v.estado.on) { T3.on3[l.para] = v.estado.on; d.A.set(v.estado.on); } }); return; }
-    const d = v.ponto_id && T3.devs[v.ponto_id]; if (!d || !v.estado || typeof v.estado.on !== 'boolean' || S.tuya.busy[v.id]) return;
-    if (T3.on3[v.ponto_id] === v.estado.on && d.A.__on === v.estado.on) return; const mudou = estaOn3(d.p) !== v.estado.on; T3.on3[v.ponto_id] = v.estado.on; d.A.set(v.estado.on); d.A.__on = v.estado.on; if (avisar && mudou) toast((M.nomeDe(d.p) || 'Aparelho') + (v.estado.on ? ' ligado' : ' desligado') + ' (mudou no aparelho real)'); });
+  S.tuya.lista.forEach(v => { if (v.interruptor_id && v.estado && typeof v.estado.on === 'boolean') { const efetivo = onEfetivoTuya(v); if (efetivo === null) return; P.ligacoes.filter(l => l.de === v.interruptor_id && (l.tecla || 1) === v.tecla).forEach(l => { const d = T3.devs[l.para]; if (d && !vincTuya(l.para) && !(T3.manualOn && T3.manualOn[l.para]) && estaOn3(d.p) !== efetivo) { T3.on3[l.para] = efetivo; d.A.set(efetivo); } }); return; }
+    const d = v.ponto_id && T3.devs[v.ponto_id]; const efetivo = onEfetivoTuya(v); if (!d || efetivo === null || S.tuya.busy[v.id]) return;
+    if (T3.on3[v.ponto_id] === efetivo && d.A.__on === efetivo) return; const mudou = estaOn3(d.p) !== efetivo; T3.on3[v.ponto_id] = efetivo; d.A.set(efetivo); d.A.__on = efetivo; if (avisar && mudou) toast((M.nomeDe(d.p) || 'Aparelho') + (efetivo ? ' ligado' : ' desligado') + ' (mudou no aparelho real)'); });
   atualizaTeclas3();
+}
+/** Realtime: a confirmação (ou a desistência) de um comando chega aqui na hora, sem esperar o poll. */
+function aplicaRealtimeTuya(row) {
+  if (!row || !row.id || window.PLANTA_VIEW) return;
+  const i = S.tuya.lista.findIndex(x => x.id === row.id), antes = i >= 0 ? S.tuya.lista[i] : null, pendenteAntes = !!(antes && antes.estado && antes.estado.pendente);
+  if (i >= 0) S.tuya.lista[i] = Object.assign({}, antes, row); else S.tuya.lista.push(row);
+  if (pendenteAntes && row.estado && row.estado.pendente === false) {
+    const d = row.ponto_id && T3.devs && T3.devs[row.ponto_id], nome = d ? (M.nomeDe(d.p) || 'Aparelho') : (row.nome || 'Aparelho');
+    toast(row.estado.confirmado ? nome + ' ' + (row.estado.on ? 'ligado' : 'desligado') + ' (confirmado pelo aparelho)' : nome + ': comando não confirmado — estado real é ' + (row.estado.on ? 'ligado' : 'desligado'), row.estado.confirmado ? 3000 : 6000);
+  }
+  aplicaEstadosTuya(false);
+}
+async function assinaRealtimeTuya() {
+  if (window.PLANTA_VIEW || S.tuya.realtimeOk || !window.DOMOTICA_TUYA_REALTIME) return;
+  try { await window.DOMOTICA_TUYA_REALTIME(aplicaRealtimeTuya); S.tuya.realtimeOk = true; } catch (e) { }
 }
 setInterval(async () => { if (S.tab !== 'v3d' || !T3.ok || window.PLANTA_VIEW || document.hidden || !S.tuya.lista.length) return; try { if (Date.now() - (S.tuya.t || 0) > 12000) { S.tuya.t = Date.now(); await gas('Tuya_estado'); } S.tuya.lista = (await gas('Tuya_vinculos')) || S.tuya.lista; aplicaEstadosTuya(true); } catch (e) { } }, 3500);
 
@@ -3238,7 +3268,7 @@ $('#fpPad').addEventListener('pointerdown', e => { const b = e.target.closest('b
 /* ===================== 3D: aparelhos realistas (medidas reais em cm), interativos ===================== */
 T3.on3 = {}; T3.devs = {}; T3.ticks = []; T3.pick = [];
 const padraoLigado3 = p => false;   /* aparelho sem vínculo real e nunca tocado: começa desligado (antes luz/alexa/fita_led começavam ligados sozinhos) */
-const estaOn3 = p => { const v = vincTuya(p.id); if (v && v.estado && typeof v.estado.on === 'boolean') return v.estado.on; return (p.id in T3.on3) ? T3.on3[p.id] : padraoLigado3(p); };
+const estaOn3 = p => { const v = vincTuya(p.id); if (v && v.estado && typeof v.estado.on === 'boolean') { const efetivo = onEfetivoTuya(v); if (efetivo !== null) return efetivo; } return (p.id in T3.on3) ? T3.on3[p.id] : padraoLigado3(p); };
 function texBrilho() {
   if (T3.texB) return T3.texB; const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
