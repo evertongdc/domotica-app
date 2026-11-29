@@ -2669,7 +2669,7 @@ function renderChecks() {
   const v = M.validar(P), n = k => v.filter(x => x.nivel === k).length; let h;
   h = '<div class="card"><b>' + (n('erro') ? n('erro') + ' pendência(s) a resolver' : 'Sem pendências críticas — projeto pronto para orçamento') + '</b><div class="note">' + n('aviso') + ' avisos · ' + n('info') + ' informações</div></div>';
   ['erro', 'aviso', 'info'].forEach(nv => { v.filter(x => x.nivel === nv).forEach((x, i) => { h += '<div class="card click" style="cursor:pointer" data-t="' + x.alvo.tipo + '" data-id="' + (x.alvo.id || '') + '"><span class="lv ' + nv + '">' + nv.toUpperCase() + '</span>' + esc(x.msg) + '</div>'; }); });
-  $('#checksBox').innerHTML = '<div id="tuyaBox"></div><div id="alexaBox"></div>' + h; renderAlexa(); renderTuya(); if (!window.PLANTA_VIEW) carregaTuya().then(renderTuya);
+  $('#checksBox').innerHTML = '<div id="tuyaBox"></div><div id="haBox"></div><div id="alexaBox"></div>' + h; renderAlexa(); renderTuya(); renderHA(); if (!window.PLANTA_VIEW) { carregaTuya().then(renderTuya); carregaHATodos().then(renderHA); }
 }
 $('#checksBox').addEventListener('click', e => { const c = e.target.closest('[data-t]'); if (!c) return; if (c.dataset.t === 'app') { mostrar('vapps'); return; } if (c.dataset.id) S.sel = { k: c.dataset.t, id: c.dataset.id }; mostrar('v2d'); refresh(); });
 
@@ -3023,7 +3023,7 @@ async function assinaRealtimeTuya() {
 setInterval(async () => { if (S.tab !== 'v3d' || !T3.ok || window.PLANTA_VIEW || document.hidden || !S.tuya.lista.length) return; try { if (Date.now() - (S.tuya.t || 0) > 12000) { S.tuya.t = Date.now(); await gas('Tuya_estado'); } S.tuya.lista = (await gas('Tuya_vinculos')) || S.tuya.lista; aplicaEstadosTuya(true); } catch (e) { } }, 3500);
 
 /* ===================== Home Assistant / domotica_ponte: estado real, só leitura por enquanto (sem canal de comando) ===================== */
-S.ha = { lista: [], erro: '', busy: {} };
+S.ha = { lista: [], erro: '', busy: {}, todos: [], erroTodos: '' };
 async function carregaHA() { if (window.PLANTA_VIEW) return; try { S.ha.lista = (await gas('HA_vinculos')) || []; S.ha.erro = ''; } catch (e) { S.ha.lista = []; S.ha.erro = e.message; } }
 function vincHA(pontoId) { const L = S.ha && S.ha.lista; return L ? L.find(v => v.ponto_id === pontoId && (!S.planoId || !v.plan_id || v.plan_id === S.planoId)) : null; }
 /** liga/desliga o aparelho real pela ponte HA; fica "pendente" até o próximo poll confirmar o estado real */
@@ -3047,6 +3047,42 @@ function aplicaEstadosHA(avisar) {
   atualizaTeclas3();
 }
 setInterval(async () => { if (S.tab !== 'v3d' || !T3.ok || window.PLANTA_VIEW || document.hidden || !S.ha.lista.length) return; try { S.ha.lista = (await gas('HA_vinculos')) || S.ha.lista; aplicaEstadosHA(true); } catch (e) { } }, 3500);
+/* ===================== Home Assistant: tela de vincular aparelho ↔ ponto da planta ===================== */
+async function carregaHATodos() { if (window.PLANTA_VIEW) return; try { S.ha.todos = (await gas('HA_todos')) || []; S.ha.erroTodos = ''; } catch (e) { S.ha.todos = []; S.ha.erroTodos = e.message; } }
+function renderHA() {
+  const box = $('#haBox'); if (!box) return; if (window.PLANTA_VIEW) { box.innerHTML = ''; return; }
+  const L = S.ha.todos || []; if (!L.length) { box.innerHTML = ''; return; }
+  let h = '<div class="card"><b>🏠 Aparelhos reais (Home Assistant)</b>';
+  h += '<div class="note" style="margin:6px 0">Vincule cada aparelho a um ponto da planta. "Permitir comando" libera clicar nele pra comandar de verdade (sem isso, o 3D só mostra o estado).</div>';
+  if (S.ha.erroTodos) h += '<div class="note" style="color:var(--er)">' + esc(S.ha.erroTodos) + '</div>';
+  const usados = new Set(L.filter(v => v.ponto_id).map(v => v.ponto_id));
+  L.forEach(v => {
+    const p = v.ponto_id ? getById(P.pontos, v.ponto_id) : null;
+    const opts = P.pontos.filter(x => !M.ehMovel(x) && (!usados.has(x.id) || x.id === v.ponto_id));
+    h += '<div class="row" style="margin-top:6px"><div style="flex:2"><b>' + esc(v.nome) + '</b><div class="note">' + esc(v.dominio || '') + (v.area ? ' · ' + esc(v.area) : '') + '</div></div>';
+    h += v.ponto_id
+      ? '<div class="note" style="flex:2">→ ' + esc(p ? M.nomeDe(p) : '(ponto removido)') + '</div><label class="note" style="flex:1"><input type="checkbox" data-ha="permitir" data-id="' + v.id + '"' + (v.comando_permitido ? ' checked' : '') + '> permitir comando</label><button class="danger" data-ha="desv" data-id="' + v.id + '">Desvincular</button>'
+      : '<select data-ha="sel" data-id="' + v.id + '" style="flex:2"><option value="">— ponto da planta —</option>' + opts.map(x => '<option value="' + esc(x.id) + '">' + esc(M.nomeDe(x)) + '</option>').join('') + '</select><button data-ha="vinc" data-id="' + v.id + '">Vincular</button>';
+    h += '</div>';
+  });
+  box.innerHTML = h + '</div>';
+}
+async function haAcao(e) {
+  const chk = e.target.closest('[data-ha=permitir]');
+  if (chk) { try { await gas('HA_permitir', chk.dataset.id, chk.checked); toast('Permissão atualizada.'); } catch (err) { toast('Erro: ' + err.message, 7000); chk.checked = !chk.checked; } return; }
+  const b = e.target.closest('[data-ha]'); if (!b || b.tagName === 'SELECT' || b.tagName === 'INPUT') return; const a = b.dataset.ha, id = b.dataset.id;
+  try {
+    if (a === 'desv') { await gas('HA_vincular', id, null); toast('Desvinculado.'); }
+    else if (a === 'vinc') {
+      const sel = document.querySelector('[data-ha=sel][data-id="' + id + '"]'); if (!sel || !sel.value) return toast('Escolha o ponto da planta.');
+      if (!S.planoId) await salvar(true);
+      await gas('HA_vincular', id, sel.value, S.planoId); toast('Vinculado.');
+    } else return;
+    await carregaHATodos(); renderHA(); await carregaHA(); aplicaEstadosHA(false);
+  } catch (err) { toast('Erro: ' + err.message, 7000); }
+}
+document.addEventListener('click', e => { if (e.target.closest('#haBox')) haAcao(e); });
+document.addEventListener('change', e => { if (e.target.closest('#haBox') && e.target.matches('[data-ha=permitir]')) haAcao(e); });
 function renderTuya() {
   const box = $('#tuyaBox'); if (!box) return; if (window.PLANTA_VIEW) { box.innerHTML = ''; return; }
   const T = S.tuya; let h = '<div class="card"><b>🔌 Aparelhos reais (Tuya / Smart Life)</b>';
