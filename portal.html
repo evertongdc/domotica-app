@@ -397,17 +397,26 @@ window.DOMOTICA_CFG = {
   function ctlTipo(t) { t = String(t || ''); if (/tomada/.test(t)) return 'tomada'; if (/ventilador|climatizador/.test(t)) return 'vent'; if (t === 'interruptor' || t === 'botao') return 'interruptor'; return 'luz'; }
   function ctlLigado(a) { return !!(a.estado && a.estado.on === true); }
   async function carregarControle(P) {
-    var C = { casa: null, planta: null, aparelhos: [], cenas: [], pend: {} };
+    var C = { casa: null, planta: null, aparelhos: [], cenas: [], instalacao: null, pend: {} };
     try {
+      C.casa = (P.casas || [])[0] || null;   /* já dá pra achar a casa sem precisar de aparelho Tuya vinculado */
       var r = await sb.rpc('portal_aparelhos', { p_residencia: null });
-      if (r.error || !(r.data || []).length) return C;
-      C.aparelhos = r.data; C.casa = (P.casas.filter(function (c) { return c.id === r.data[0].residencia_id; })[0]) || { id: r.data[0].residencia_id, nome: 'Minha casa' };
-      var q = await Promise.all([sb.rpc('portal_planta', { p_residencia: C.casa.id }), sb.from('cenas_casa').select('id, nome, icone, itens, ordem').eq('residencia_id', C.casa.id).order('ordem')]);
-      if (!q[0].error) C.planta = q[0].data; if (!q[1].error) C.cenas = q[1].data || [];
+      if (!r.error && (r.data || []).length) { C.aparelhos = r.data; C.casa = (P.casas.filter(function (c) { return c.id === r.data[0].residencia_id; })[0]) || C.casa || { id: r.data[0].residencia_id, nome: 'Minha casa' }; }
+      if (!C.casa) return C;
+      var q = await Promise.all([sb.rpc('portal_planta', { p_residencia: C.casa.id }), sb.from('cenas_casa').select('id, nome, icone, itens, ordem').eq('residencia_id', C.casa.id).order('ordem'), sb.rpc('portal_instalacao', { p_residencia: C.casa.id })]);
+      if (!q[0].error) C.planta = q[0].data; if (!q[1].error) C.cenas = q[1].data || []; if (!q[2].error) C.instalacao = q[2].data;
       /* imagem realista gerada no editor 3D (vista de cima, mesmo enquadramento do desenho) */
       if (C.planta && C.planta.imagem) { var u = await sb.storage.from('plantas').createSignedUrl(C.planta.imagem, 3600); if (!u.error && u.data) C.planta.imagemUrl = u.data.signedUrl; }
     } catch (e) { /* sem painel: o portal segue normal */ }
     return C;
+  }
+  /* ---------- progresso de instalação por aparelho (cada aparelho só aparece concluído quando o Everton marcar as 6 etapas no editor) ---------- */
+  function vInstalacaoCliente() {
+    var I = D.ctl && D.ctl.instalacao; if (!I || !I.total) return '';
+    var pct = Math.round(I.concluidos / I.total * 100);
+    var linhas = (I.comodos || []).map(function (c) { var p = c.total ? Math.round(c.concluidos / c.total * 100) : 0;
+      return '<div class="item"><div class="t"><b>' + esc(c.nome) + '</b><div class="sm">' + c.concluidos + ' de ' + c.total + ' aparelhos</div></div><span class="badge ' + (p === 100 ? 'b-ok' : 'b-blue') + '">' + p + '%</span></div>'; }).join('');
+    return '<div class="h">Instalação dos aparelhos</div><div class="card"><div class="row"><b>' + I.concluidos + ' de ' + I.total + ' aparelhos instalados</b><span class="badge ' + (pct === 100 ? 'b-ok' : 'b-blue') + '">' + pct + '%</span></div><div class="bar"><i style="width:' + pct + '%"></i></div>' + linhas + '</div>';
   }
   /* vista 3D em ângulo: a imagem vem do editor com a matriz da câmera; cada aparelho é projetado no ponto real (x, altura, y) */
   function ctlProj(m, x, h, y) { var cx = m[0] * x + m[4] * h + m[8] * y + m[12], cy = m[1] * x + m[5] * h + m[9] * y + m[13], w = m[3] * x + m[7] * h + m[11] * y + m[15] || 1; return { u: (cx / w + 1) / 2 * 100, v: (1 - cy / w) / 2 * 100 }; }
@@ -736,6 +745,7 @@ window.DOMOTICA_CFG = {
       '<div class="sm" style="margin-top:12px;color:var(--tx)">' + esc(saude) + '</div>' +
       '<div class="acts"><button class="btn pri" data-nova="reparo">Solicitar reparo</button><button class="btn" data-nova="cena">Solicitar cena</button></div></div>' +
       (pend.length ? '<div class="h">Precisa da sua atenção</div><div class="card">' + pend.join('') + '</div>' : '') +
+      vInstalacaoCliente() +
       cardMonitor(true) + cardPlano() +
       (ob ? '<div class="h">Obra</div><div class="card"><div class="row"><b>Instalação em andamento</b><span class="badge b-blue">' + Math.round(ob.progresso_pct || 0) + '%</span></div><div class="bar"><i style="width:' + Math.round(ob.progresso_pct || 0) + '%"></i></div>' + (ob.dt_inicio ? '<div class="sm" style="margin-top:6px">Início em ' + dia(ob.dt_inicio) + '</div>' : '') + '</div>' : '') +
       (prox ? '<div class="h">Próxima visita</div><div class="card"><b>' + esc(prox.titulo || 'Visita técnica') + '</b><div class="sm">' + dh(prox.dt_inicio) + '</div></div>' : '') +

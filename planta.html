@@ -349,6 +349,7 @@ window.DOMOTICA_CFG = {
       <button data-tab="vpontos">Pontos</button>
       <button data-tab="vapps">Apps<span id="badgeApps" class="badge ok">0</span></button>
       <button data-tab="vcenas">Cenas</button>
+      <button data-tab="vinst">Instalação<span id="badgeInst" class="badge ok">0%</span></button>
       <button data-tab="vchecks">Checagem<span id="badge" class="badge ok">0</span></button>
     </nav>
     <input id="fCliente" placeholder="Cliente (ID)">
@@ -405,6 +406,7 @@ window.DOMOTICA_CFG = {
     <section id="vpontos" class="view"><div class="scroll" id="pontosBox"></div></section>
     <section id="vapps" class="view"><div class="scroll" id="appsBox"></div></section>
     <section id="vcenas" class="view"><div class="scroll" id="cenasBox"></div></section>
+    <section id="vinst" class="view"><div class="scroll" id="instBox"></div></section>
     <section id="vchecks" class="view"><div class="scroll" id="checksBox"></div></section>
   </main>
 </div>
@@ -2708,17 +2710,17 @@ function mostrar(id) {
   S.tab = id; document.querySelectorAll('section.view').forEach(s => s.classList.toggle('on', s.id === id));
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
   T3.on = id === 'v3d'; if (T3.on && T3.wake) T3.wake(900);
-  if (id === 'v2d') setTimeout(() => { if (S.fitPend) { S.fitPend = false; fit(); } else if (S.autoFit) fit(); else renderSVG(); }, 30); if (id === 'v3d') abrir3d(); if (id === 'vpontos') renderPontos(); if (id === 'vapps') renderApps(); if (id === 'vcenas') renderCenas(); if (id === 'vchecks') renderChecks();
+  if (id === 'v2d') setTimeout(() => { if (S.fitPend) { S.fitPend = false; fit(); } else if (S.autoFit) fit(); else renderSVG(); }, 30); if (id === 'v3d') abrir3d(); if (id === 'vpontos') renderPontos(); if (id === 'vapps') renderApps(); if (id === 'vcenas') renderCenas(); if (id === 'vinst') renderInstalacao(); if (id === 'vchecks') renderChecks();
 }
 function updateBadge() {
   const v = M.validar(P), er = v.filter(x => x.nivel === 'erro').length, b = $('#badge');
-  b.textContent = er || '✓'; b.className = 'badge' + (er ? '' : ' ok'); updBadgeApps();
+  b.textContent = er || '✓'; b.className = 'badge' + (er ? '' : ' ok'); updBadgeApps(); updBadgeInst();
 }
 function refresh(o) {
   o = o || {}; renderCamadas();
   if (ehCel()) { const k = S.sel ? JSON.stringify(S.sel) : ''; if (!S.sel) document.body.classList.remove('sheet-panel'); else if (k !== S.selKey && S.tool === 'sel') { fechaFolhas(); document.body.classList.add('sheet-panel'); } S.selKey = k; $('#fbPanel').classList.toggle('tem', !!S.sel); } if (S.ativo && !getById(P.comodos, S.ativo)) S.ativo = null; renderSVG(); renderTools(); renderHint(); if (o.panel !== false) renderPanel(); updateBadge(); renderRoombar(); rascunho();
   if (S.tab === 'vapps') renderApps();
-  if (S.tab === 'vpontos') renderPontos(); if (S.tab === 'vchecks') renderChecks(); if (S.tab === 'vcenas' && o.cenas !== false) renderCenas(); if (S.tab === 'v3d') build3d();
+  if (S.tab === 'vpontos') renderPontos(); if (S.tab === 'vchecks') renderChecks(); if (S.tab === 'vcenas' && o.cenas !== false) renderCenas(); if (S.tab === 'vinst' && o.inst !== false) renderInstalacao(); if (S.tab === 'v3d') build3d();
 }
 
 /* ===================== aba Pontos ===================== */
@@ -2778,6 +2780,37 @@ $('#cenasBox').addEventListener('change', e => {
   const t = e.target, card = t.closest('[data-i]'); if (!card) return; const c = P.cenas[+card.dataset.i]; snap();
   if (t.dataset.f) c[t.dataset.f] = t.value; else if (t.dataset.g) { const j = +t.closest('[data-j]').dataset.j; c.itens[j][t.dataset.g] = t.value; }
   rascunho();
+});
+
+/* ===================== aba Instalação: diagnóstico de instalação, etapa por etapa, por aparelho ===================== */
+const ETAPAS_INST = [['registrar', 'Registrar dispositivo'], ['local', 'Localização (furo/corte/abertura?)'], ['energia', 'Ponto de energia (puxação)'], ['fixar', 'Fixar dispositivo'], ['acabamento', 'Limpar / acabamento'], ['programar', 'Programar (vincular, cenas, rotinas)']];
+function etapaInst(p, k) { return (p.instalacao && p.instalacao[k]) || { feito: false, dificuldade: '' }; }
+function instCompleto(p) { return ETAPAS_INST.every(([k]) => etapaInst(p, k).feito); }
+function renderInstalacao() {
+  const pts = P.pontos.filter(p => !M.ehMovel(p)), feitos = pts.filter(instCompleto).length, pct = pts.length ? Math.round(feitos / pts.length * 100) : 0;
+  let h = '<div class="card"><b>Instalação: ' + feitos + ' de ' + pts.length + ' aparelhos concluídos (' + pct + '%)</b><div class="note">Marque as etapas de cada aparelho conforme for instalando. Com as 6 etapas marcadas, ele aparece concluído (✅) pro cliente no portal.</div></div>';
+  const porC = {}; pts.forEach(p => { const c = getById(P.comodos, p.comodo); (porC[c ? c.nome : 'Sem cômodo'] = porC[c ? c.nome : 'Sem cômodo'] || []).push(p); });
+  Object.keys(porC).forEach(nome => {
+    h += '<div class="sec">' + esc(nome) + '</div>';
+    porC[nome].forEach(p => {
+      h += '<div class="card" data-pi="' + p.id + '"><div class="row"><b style="flex:3">' + (instCompleto(p) ? '✅ ' : '⬜ ') + esc(M.nomeDe(p)) + '</b></div><div class="row" style="flex-wrap:wrap;gap:10px 16px">' +
+        ETAPAS_INST.map(([k, rot]) => { const e = etapaInst(p, k); return '<span style="display:flex;align-items:center;gap:5px"><label style="display:flex;align-items:center;gap:5px;min-width:200px"><input type="checkbox" data-ik="' + k + '"' + (e.feito ? ' checked' : '') + '> ' + esc(rot) + '</label><select data-dk="' + k + '"><option value="">dificuldade</option><option value="facil"' + (e.dificuldade === 'facil' ? ' selected' : '') + '>Fácil</option><option value="medio"' + (e.dificuldade === 'medio' ? ' selected' : '') + '>Médio</option><option value="dificil"' + (e.dificuldade === 'dificil' ? ' selected' : '') + '>Difícil</option></select></span>'; }).join('') +
+        '</div><label>Observação</label><textarea data-io="1" placeholder="ex.: parede de alvenaria, precisou furar, caixa obstruída...">' + esc((p.instalacao && p.instalacao.obs) || '') + '</textarea></div>';
+    });
+  });
+  $('#instBox').innerHTML = h;
+}
+function updBadgeInst() {
+  const pts = P.pontos.filter(p => !M.ehMovel(p)), pct = pts.length ? Math.round(pts.filter(instCompleto).length / pts.length * 100) : 0, b = $('#badgeInst'); if (!b) return;
+  b.textContent = pct + '%'; b.className = 'badge' + (pct === 100 && pts.length ? ' ok' : '');
+}
+$('#instBox').addEventListener('change', e => {
+  const card = e.target.closest('[data-pi]'); if (!card) return; const p = getById(P.pontos, card.dataset.pi); if (!p) return; snap();
+  p.instalacao = p.instalacao || {};
+  if (e.target.dataset.ik) { const k = e.target.dataset.ik; p.instalacao[k] = p.instalacao[k] || { feito: false, dificuldade: '' }; p.instalacao[k].feito = e.target.checked; }
+  else if (e.target.dataset.dk) { const k = e.target.dataset.dk; p.instalacao[k] = p.instalacao[k] || { feito: false, dificuldade: '' }; p.instalacao[k].dificuldade = e.target.value; }
+  else if (e.target.dataset.io) p.instalacao.obs = e.target.value;
+  renderInstalacao(); updBadgeInst(); rascunho();
 });
 
 /* ===================== aba Checagem ===================== */
