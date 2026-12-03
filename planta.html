@@ -2861,7 +2861,9 @@ async function abrir3d() {
       else if (h && !(h.object.userData.tecla || h.object.userData.dev || h.object.userData.mov)) { const bh = hs.find(q => (q.object.userData.tecla || q.object.userData.dev) && q.distance <= h.distance + 45); if (bh) h = bh; }   // parede em que o aparelho está fixado   // a tecla do interruptor ganha da área de toque ampliada de um aparelho vizinho
       return h && (h.object.userData.tecla || h.object.userData.dev || h.object.userData.mov) ? h.object.userData : null; };
     el3.addEventListener('pointerdown', e => { T3.fp.lx = e.clientX; T3.fp.ly = e.clientY; d0 = { x: e.clientX, y: e.clientY, t: Date.now() }; });
-    el3.addEventListener('pointerup', e => { if (!d0) return; const mv = Math.hypot(e.clientX - d0.x, e.clientY - d0.y), dt = Date.now() - d0.t; d0 = null; if (mv > 5 || dt > 700) return; if (T3.pintar) { pintaParede3(e); return; } const u = alvo3(e); if (!u) return; if (u.mov) { S.movAberto = S.movAberto || {}; S.movAberto[u.mov] = !S.movAberto[u.mov]; T3.sombraSuja = true; } else if (u.tecla) tocaTecla3(u.tecla.sw, u.tecla.t, !!u.marcador); else alternarDisp3(u.dev); });
+    el3.addEventListener('pointerup', e => { if (!d0) return; const mv = Math.hypot(e.clientX - d0.x, e.clientY - d0.y), dt = Date.now() - d0.t; d0 = null; if (mv > 5 || dt > 700) return; if (T3.pintar) { pintaParede3(e); return; } const u = alvo3(e); if (!u) return;
+      if (e.shiftKey && u.dev && !u.tecla && !u.mov) { toggleSelMulti(u.dev); return; }
+      if (u.mov) { S.movAberto = S.movAberto || {}; S.movAberto[u.mov] = !S.movAberto[u.mov]; T3.sombraSuja = true; } else if (u.tecla) tocaTecla3(u.tecla.sw, u.tecla.t, !!u.marcador); else alternarDisp3(u.dev); });
     el3.addEventListener('pointermove', e => { if (T3.fp.on) { if (e.buttons) { const dx = e.clientX - (T3.fp.lx == null ? e.clientX : T3.fp.lx), dy = e.clientY - (T3.fp.ly == null ? e.clientY : T3.fp.ly); T3.fp.yaw -= dx * .0045; T3.fp.pitch = Math.max(-1.25, Math.min(1.25, T3.fp.pitch + dy * .0045)); T3.fp.lx = e.clientX; T3.fp.ly = e.clientY; } else el3.style.cursor = alvo3(e) ? 'pointer' : 'grab'; return; } if (e.buttons) return; el3.style.cursor = alvo3(e) ? 'pointer' : ''; });
     el3.addEventListener('wheel', e => { if (!T3.fp.on) return; e.preventDefault(); T3.cam.fov = Math.max(35, Math.min(100, T3.cam.fov + e.deltaY * .03)); T3.cam.updateProjectionMatrix(); }, { passive: false });
     T3.draw = () => { if (T3.rp) T3.rp.render(); else if (T3.real && T3.comp) T3.comp.render(); else T3.ren.render(T3.scene, T3.cam); };
@@ -3953,6 +3955,37 @@ function renderSwVirtual() {
   el.innerHTML = '<div class="swh"><b>' + esc(M.nomeDe(sw)) + '</b><button class="swx" title="Fechar (Esc)">✕</button></div><div class="swg" style="grid-template-columns:repeat(' + cols + ',auto)">' + teclas + '</div>';
 }
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && S.swv) fechaSwVirtual(); });
+/* ===================== agrupar aparelhos (shift+clique seleciona, Cmd/Ctrl+G vincula todos a uma tecla) ===================== */
+S.selMulti = new Set();
+function toggleSelMulti(id) { if (S.selMulti.has(id)) S.selMulti.delete(id); else S.selMulti.add(id); renderSelMulti(); }
+function renderSelMulti() {
+  let el = document.getElementById('selMulti'); const n = S.selMulti.size;
+  if (!n) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement('div'); el.id = 'selMulti';
+    el.style.cssText = 'position:fixed;left:50%;top:66px;transform:translateX(-50%);z-index:60;background:#1f2937;color:#fff;padding:8px 14px;border-radius:12px;font:600 12px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4);display:flex;gap:10px;align-items:center;max-width:90vw';
+    (document.getElementById('v3d') || document.body).appendChild(el);
+    el.addEventListener('click', e => { if (e.target.closest('[data-sm=limpar]')) { S.selMulti.clear(); renderSelMulti(); } else if (e.target.closest('[data-sm=agrupar]')) agruparSelecao(); });
+  }
+  const nomes = [...S.selMulti].map(id => { const p = getById(P.pontos, id); return p ? M.nomeDe(p) : '?'; }).join(', ');
+  el.innerHTML = '<span>' + n + ' selecionado' + (n > 1 ? 's' : '') + ': ' + esc(nomes) + '</span><button data-sm="agrupar" class="pri" style="padding:4px 10px">⌘G agrupar</button><button data-sm="limpar" style="all:unset;cursor:pointer;color:#f87171;padding:0 4px">✕</button>';
+}
+async function agruparSelecao() {
+  const ids = [...S.selMulti];
+  if (ids.length < 2) return toast('Shift+clique em pelo menos 2 aparelhos no 3D antes de agrupar.', 5000);
+  const switches = P.pontos.filter(p => p.tipo === 'interruptor' || p.tipo === 'botao');
+  if (!switches.length) return toast('Crie um interruptor na planta antes de agrupar aparelhos a ele.', 5000);
+  const opts = []; switches.forEach(sw => { const n = canaisSw(sw); for (let t = 1; t <= n; t++) opts.push([sw.id + '|' + t, M.nomeDe(sw) + ' — ' + rotTeclaSw(sw, t)]); });
+  const r = await modal('Agrupar ' + ids.length + ' aparelhos numa tecla', [{ k: 'alvo', rot: 'Vincular à tecla', tipo: 'select', val: opts[0][0], opts }], 'Agrupar');
+  if (!r || !r.alvo) return;
+  const [swId, tecStr] = r.alvo.split('|'), tec = +tecStr;
+  snap();
+  P.ligacoes = P.ligacoes.filter(l => !ids.includes(l.para));   /* cada aparelho só pode estar numa tecla por vez */
+  ids.forEach(id => P.ligacoes.push({ id: M.id(P, 'l'), de: swId, para: id, tecla: tec }));
+  S.selMulti.clear(); renderSelMulti(); refresh();
+  toast(ids.length + ' aparelhos agrupados — essa tecla agora liga/desliga todos juntos.', 6000);
+}
+window.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'g' && S.tab === 'v3d' && S.selMulti.size) { e.preventDefault(); agruparSelecao(); } });
 function alternarTecla3(sw, tec) {
   { const vt = !window.PLANTA_VIEW && vincTecla(sw, tec); if (vt) return tuyaPushTecla(vt, sw, tec); }
   { const vh = !window.PLANTA_VIEW && vincTeclaHA(sw, tec); if (vh) return vh.comando_permitido ? haPushTecla(vh, sw, tec) : toast('Essa tecla vem do Home Assistant — ainda não está liberada para comando.'); }
