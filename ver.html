@@ -704,6 +704,7 @@ window.PLANTA_CTX = {};
     interruptor_tomada2: { nome: 'Interruptor 2 teclas + tomada', sigla: 'IT2', cat: 'comando', alt: 110, parede: 1, grupo: 'Comando', base: 'interruptor', preset: { teclas: 2, tomada: '10a' } },
     interruptor_tomada3: { nome: 'Interruptor 3 teclas + tomada', sigla: 'IT3', cat: 'comando', alt: 110, parede: 1, grupo: 'Comando', base: 'interruptor', preset: { teclas: 3, tomada: '10a', caixa: '4x4' } },
     interruptor_tomadausb: { nome: 'Interruptor + tomada com USB', sigla: 'ITU', cat: 'comando', alt: 110, parede: 1, grupo: 'Comando', base: 'interruptor', preset: { teclas: 1, tomada: 'usb' } },
+    painel_tela8:    { nome: 'Painel com tela (8", 2 teclas)', sigla: 'PNT', cat: 'comando', alt: 140, parede: 1, grupo: 'Comando', base: 'interruptor', preset: { teclas: 2, tela: true, polegadas: 8 } },
     botao:           { nome: 'Botão / Keypad',   sigla: 'B',    cat: 'comando',   alt: 110, parede: 1, grupo: 'Comando' },
     ponto_luz:       { nome: 'Ponto de luz',     sigla: 'L',    cat: 'luz',       alt: 270, parede: 0, teto: 1, grupo: 'Iluminação' },
     spot:            { nome: 'Spot',             sigla: 'SP',   cat: 'luz',       alt: 270, parede: 0, teto: 1, grupo: 'Iluminação' },
@@ -713,7 +714,9 @@ window.PLANTA_CTX = {};
     amplificador:    { nome: 'Amplificador',     sigla: 'AMP',  cat: 'som',       alt: 100, parede: 0, grupo: 'Som' },
     echo:            { nome: 'Echo (Alexa)',     sigla: 'ECHO', cat: 'alexa',     alt: 100, parede: 1, grupo: 'Alexa' },
     hub:             { nome: 'Hub / Gateway',    sigla: 'HUB',  cat: 'alexa',     alt: 100, parede: 0, grupo: 'Alexa' },
+    controle_ir:     { nome: 'Controle IR universal', sigla: 'IR', cat: 'alexa', alt: 100, parede: 0, grupo: 'Alexa' },
     tomada:          { nome: 'Tomada',           sigla: 'T',    cat: 'energia',   alt: 30,  parede: 1, grupo: 'Tomadas' },
+    torre_tomada:    { nome: 'Torre de tomadas', sigla: 'TRT',  cat: 'energia',   alt: 0,   parede: 0, grupo: 'Tomadas' },
     tomada_alta:     { nome: 'Tomada alta',      sigla: 'TA',   cat: 'energia',   alt: 110, parede: 1, grupo: 'Tomadas' },
     ar_condicionado: { nome: 'Ar-condicionado',  sigla: 'AC',   cat: 'clima',     alt: 220, parede: 1, grupo: 'Clima / Motores' },
     ventilador:      { nome: 'Ventilador',       sigla: 'VT',   cat: 'clima',     alt: 270, parede: 0, teto: 1, grupo: 'Clima / Motores' },
@@ -721,13 +724,18 @@ window.PLANTA_CTX = {};
     ventilador_parede:{ nome: 'Ventilador de parede', sigla: 'VP', cat: 'clima',   alt: 220, parede: 1, grupo: 'Clima / Motores' },
     climatizador:    { nome: 'Climatizador',     sigla: 'CLZ',  cat: 'clima',     alt: 0,   parede: 0, grupo: 'Clima / Motores' },
     cortina:         { nome: 'Cortina motor.',   sigla: 'CT',   cat: 'clima',     alt: 250, parede: 1, grupo: 'Clima / Motores' },
+    persiana:        { nome: 'Persiana motor.',  sigla: 'PRS',  cat: 'clima',     alt: 250, parede: 1, grupo: 'Clima / Motores' },
     portao:          { nome: 'Portão / Motor',   sigla: 'PT',   cat: 'clima',     alt: 100, parede: 0, grupo: 'Clima / Motores' },
+    aromatizador:    { nome: 'Aromatizador automatizado', sigla: 'ARO', cat: 'clima', alt: 0, parede: 0, grupo: 'Clima / Motores' },
     tv:              { nome: 'TV',               sigla: 'TV',   cat: 'midia',     alt: 120, parede: 1, grupo: 'TV / Mídia' },
     camera:          { nome: 'Câmera',           sigla: 'CAM',  cat: 'seguranca', alt: 250, parede: 0, teto: 1, grupo: 'Segurança' },
     sensor:          { nome: 'Sensor',           sigla: 'SEN',  cat: 'seguranca', alt: 250, parede: 0, teto: 1, grupo: 'Segurança' },
     sensor_presenca: { nome: 'Sensor de presença (teto)', sigla: 'SPT', cat: 'seguranca', alt: 250, parede: 0, teto: 1, grupo: 'Segurança' },
     detector:        { nome: 'Detector de fumaça', sigla: 'DET', cat: 'seguranca', alt: 270, parede: 0, teto: 1, grupo: 'Segurança' },
     fechadura:       { nome: 'Fechadura',        sigla: 'FE',   cat: 'seguranca', alt: 100, parede: 1, grupo: 'Segurança' },
+    sensor_porta:    { nome: 'Sensor de porta/janela', sigla: 'SPJ', cat: 'seguranca', alt: 200, parede: 1, grupo: 'Segurança' },
+    sensor_agua:     { nome: 'Sensor de vazamento de água', sigla: 'SAG', cat: 'seguranca', alt: 0, parede: 0, grupo: 'Segurança' },
+    sensor_gas:      { nome: 'Sensor de gás',    sigla: 'SGA',  cat: 'seguranca', alt: 30,  parede: 1, grupo: 'Segurança' },
     roteador:        { nome: 'Roteador / AP',    sigla: 'AP',   cat: 'rede',      alt: 200, parede: 0, grupo: 'Rede' },
     plafon:          { nome: 'Plafon',           sigla: 'PL',   cat: 'luz',       alt: 270, parede: 0, teto: 1, grupo: 'Iluminação' },
     pendente:        { nome: 'Pendente / lustre', sigla: 'PE',  cat: 'luz',       alt: 200, parede: 0, teto: 1, grupo: 'Iluminação' },
@@ -1007,7 +1015,7 @@ window.PLANTA_CTX = {};
     });
     return out;
   };
-  M.PRECISA_APP = ['interruptor', 'botao', 'fita_led', 'caixa_som', 'amplificador', 'echo', 'hub', 'ar_condicionado', 'ventilador', 'cortina', 'portao', 'tv', 'camera', 'sensor', 'fechadura', 'roteador', 'outro'];
+  M.PRECISA_APP = ['interruptor', 'botao', 'fita_led', 'caixa_som', 'amplificador', 'echo', 'hub', 'controle_ir', 'ar_condicionado', 'ventilador', 'cortina', 'persiana', 'portao', 'aromatizador', 'tv', 'camera', 'sensor', 'sensor_porta', 'sensor_agua', 'sensor_gas', 'fechadura', 'roteador', 'outro'];
 
   M.novoApp = function (p, nome, extra) {
     p.apps = p.apps || [];
@@ -1450,7 +1458,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let P = M.novaPlanta('Nova planta');
 const COARSE = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })();
 const S = { tool: 'sel', camadas: new Set(), projeto: 'atual', estilo: (() => { try { return localStorage.getItem('planta_estilo') === 'real' ? 'real' : 'arq'; } catch (e) { return 'arq'; } })(), catalogo: undefined, sugestoes: undefined, sel: null, view: { x: -100, y: -100, w: 1400 }, lig: { de: null, tecla: 1 }, outro: null, teclasNovo: 1, esp: 15,
-  dedo: false, interna: true, cotas: (() => { try { return localStorage.getItem('planta_cotas') === '1'; } catch (e) { return false; } })(), ligs: true, fotoDataUrl: null, fotoSuja: false, planoId: CTX.plantaId || null, cal: [], prev: null, tab: 'v2d', filtro: '', cadeia: false, rodaZoom: false, p1: null, dig: '', live: null, ultima: null, ativo: null, ghost: null, mouse: null };
+  dedo: false, interna: true, cotas: (() => { try { return localStorage.getItem('planta_cotas') === '1'; } catch (e) { return false; } })(), ligs: true, fotoDataUrl: null, fotoSuja: false, planoId: CTX.plantaId || null, cal: [], prev: null, tab: 'v2d', filtro: '', cadeia: false, rodaZoom: false, p1: null, dig: '', live: null, ultima: null, ativo: null, ghost: null, mouse: null,
+  /* tamanho dos ícones só na tela (2D) — não mexe na medida real do aparelho nem é salvo na planta, só preferência deste navegador */
+  iconeTam: (() => { try { const v = localStorage.getItem('planta_icone_tam'); return ['p', 'm', 'g'].includes(v) ? v : 'm'; } catch (e) { return 'm'; } })() };
+const ICONE_ESCALA = { p: .65, m: 1, g: 1.35 };
 const undo = [], redo = [];
 S.multi = [];
 const ptrs = new Map(); let gest = null;
@@ -1605,7 +1616,7 @@ function renderSVG() {
     if (l.tecla && !S.lod && sel && sel.k === 'ponto' && sel.id === l.de) s += '<text x="' + (a.x + (b.x - a.x) * .18) + '" y="' + (a.y + (b.y - a.y) * .18 - 4 * k) + '" text-anchor="middle" font-size="' + 11 * k + '" font-weight="800" fill="' + cor + '" stroke="#f4f6fa" stroke-width="' + 3 * k + '" paint-order="stroke" style="pointer-events:none">T' + l.tecla + '</text>';
   });
   // pontos
-  const sz = Math.max(26, 19 * k) * (S.lod === 2 ? .45 : S.lod === 1 ? .7 : 1);
+  const sz = Math.max(26, 19 * k) * (S.lod === 2 ? .45 : S.lod === 1 ? .7 : 1) * ICONE_ESCALA[S.iconeTam];
   P.pontos.forEach(p => {
     if (!visivel(p)) return;
     if (M.ehMovel(p)) { s += movel2D(p, k, (sel && sel.k === 'ponto' && sel.id === p.id) || S.multi.includes(p.id)); return; }
@@ -1844,7 +1855,7 @@ function htmlTeclas(p) {
 }
 function criarLigacao(de, para, tecla) {
   const l = { id: M.id(P, 'l'), de, para, tecla, obs: '', modo: P.ligacoes.some(x => x.para === para && x.modo === 'principal') ? 'cena' : 'principal' };
-  P.ligacoes.push(l); return l;
+  P.ligacoes.push(l); if (l.modo === 'principal') propagarVinculoGrupo(para, de, tecla); return l;
 }
 function tornarPrincipal(id) {
   const l = getById(P.ligacoes, id); if (!l || !l.para) return;
@@ -1892,8 +1903,9 @@ function ladoOffset(p) {
 const PALAVRAS = { interruptor: ['interruptor', 'modulo', 'tecla'], botao: ['botao', 'keypad', 'controle', 'cena'], tomada: ['tomada'], tomada_20a: ['tomada'], tomada_dupla: ['tomada'], tomada_usb: ['tomada', 'usb'], tomada_piso: ['tomada'], tomada_dedicada: ['tomada'], tomada_alta: ['tomada'],
   echo: ['echo', 'alexa'], echo_dot: ['echo dot', 'echo', 'alexa'], echo_pop: ['echo pop', 'echo', 'alexa'], echo_show: ['echo show', 'show', 'alexa'], echo_hub: ['echo hub', 'hub', 'alexa'], echo_studio: ['echo studio', 'alexa'], hub: ['hub', 'gateway', 'zigbee', 'ponte'],
   spot: ['spot', 'lampada', 'led'], ponto_luz: ['lampada', 'luminaria', 'plafon'], plafon: ['plafon', 'luminaria'], pendente: ['pendente', 'lustre'], trilho: ['trilho', 'spot'], fita_led: ['fita', 'led'], arandela: ['arandela', 'lampada'], balizador: ['balizador', 'led'], refletor: ['refletor', 'led'], luz_piso: ['embutido', 'piso', 'balizador'], lampada: ['lampada', 'bocal'], espelho_organico: ['espelho', 'led'], arvore_natal: ['arvore', 'natal', 'pisca'], ventilador_coluna: ['ventilador'], ventilador_parede: ['ventilador'], climatizador: ['climatizador'],
-  camera: ['camera'], sensor: ['sensor'], sensor_presenca: ['presenca', 'sensor'], detector: ['fumaca', 'detector', 'sensor'], fechadura: ['fechadura'], ar_condicionado: ['ar condicionado', 'ar-condicionado', 'controle'], ventilador: ['ventilador'], cortina: ['cortina', 'persiana', 'motor'], portao: ['portao', 'motor', 'abridor'],
-  tv: ['tv', 'televisao'], roteador: ['roteador', 'wifi', 'mesh'], caixa_som: ['caixa de som', 'som'], amplificador: ['amplificador', 'som'], qdc: ['disjuntor', 'quadro', 'dps'], quadro_automacao: ['quadro', 'automacao'], quadro_rede: ['rack', 'switch', 'rede'] };
+  camera: ['camera'], sensor: ['sensor'], sensor_presenca: ['presenca', 'sensor'], detector: ['fumaca', 'detector', 'sensor'], fechadura: ['fechadura'], ar_condicionado: ['ar condicionado', 'ar-condicionado', 'controle'], ventilador: ['ventilador'], cortina: ['cortina', 'motor'], persiana: ['persiana', 'veneziana', 'motor'], portao: ['portao', 'motor', 'abridor'],
+  tv: ['tv', 'televisao'], roteador: ['roteador', 'wifi', 'mesh'], caixa_som: ['caixa de som', 'som'], amplificador: ['amplificador', 'som'], qdc: ['disjuntor', 'quadro', 'dps'], quadro_automacao: ['quadro', 'automacao'], quadro_rede: ['rack', 'switch', 'rede'],
+  painel_tela8: ['painel', 'tela', 'display'], controle_ir: ['controle', 'infravermelho', 'ir', 'universal'], torre_tomada: ['torre', 'tomada', 'power strip'], aromatizador: ['aromatizador', 'difusor', 'perfume'], sensor_porta: ['sensor', 'porta', 'janela', 'contato'], sensor_agua: ['sensor', 'agua', 'vazamento'], sensor_gas: ['sensor', 'gas', 'fuga'] };
 function sugerirProdutos(p) {
   const cat = S.catalogo; if (!Array.isArray(cat)) return []; const ks = PALAVRAS[p.tipo] || [];
   return cat.filter(x => x.ativo !== false).map(x => { const t = semAcento(x.nome + ' ' + (x.categoria || '') + ' ' + (x.marca || '')); let n = 0; ks.forEach(k => { if (t.indexOf(k) >= 0) n += 2; });
@@ -1949,9 +1961,11 @@ function iconeReal(p, sz, accent) {
   const led = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="3.2" fill="' + accent + '"/>';
   let g = '';
   if (t === 'interruptor' && p.tomada) { const n = Math.min(3, p.teclas || 1), passo = n === 1 ? 0 : n === 2 ? 17 : 14, y0 = -30 + (n === 1 ? 0 : 0); g = placa(58, 92, 8); for (let i = 0; i < n; i++) { const y = -22 - (n - 1) * passo / 2 + i * passo; g += '<rect x="-7" y="' + (y - 7) + '" width="14" height="14" rx="4" fill="none" stroke="#94a3b8" stroke-width="2"/>' + led(-11, y); } g += '<rect x="-23" y="8" width="46" height="30" rx="3" fill="' + C + '" stroke="#cbd5e1" stroke-width="1.5"/>' + nbrSVG(2, 24, .9, C, p.tomada === '20a'); }
+  else if (t === 'interruptor' && p.tela) { const n = Math.min(4, p.teclas || 2), hh = 28 / n; g = placa(58, 96, 9) + '<rect x="-23" y="-42" width="46" height="46" rx="4" fill="#0f172a" stroke="#64748b" stroke-width="2"/><rect x="-18" y="-37" width="36" height="36" rx="2" fill="#38bdf8" opacity=".35"/>'; for (let i = 0; i < n; i++) g += '<rect x="-20" y="' + (10 + i * hh + 2) + '" width="40" height="' + (hh - 4) + '" rx="4" fill="' + C + '" stroke="#94a3b8" stroke-width="2"/>' + led(0, 10 + i * hh + hh / 2); }
   else if (t === 'interruptor') { const n = Math.min(4, p.teclas || 1), hh = 76 / n; g = placa(58, 86, 9); for (let i = 0; i < n; i++) g += '<rect x="-20" y="' + (-38 + i * hh + 2) + '" width="40" height="' + (hh - 4) + '" rx="4" fill="' + C + '" stroke="#94a3b8" stroke-width="2"/>' + led(0, -38 + i * hh + hh / 2); }
   else if (t === 'botao') { g = placa(70, 70, 10); [[-16, -16], [16, -16], [-16, 16], [16, 16]].forEach(q => { g += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="11" fill="' + C + '" stroke="#94a3b8" stroke-width="2"/>' + led(q[0], q[1]); }); }
   else if (/^tomada/.test(t)) { const dupla = t === 'tomada_dupla', big = t === 'tomada_20a'; g = (t === 'tomada_piso') ? '<circle r="44" fill="' + C + '" ' + ST + '/>' : placa(dupla ? 90 : 72, 72, 10); const pos = dupla ? [-22, 22] : [0]; if (t !== 'tomada_piso') pos.forEach(x => { g += nbrSVG(x, -2, dupla ? .95 : 1.25, C, big || t === 'tomada_dedicada'); });   /* padrão brasileiro NBR 14136 */ if (t === 'tomada_usb') g += '<rect x="-14" y="22" width="28" height="9" rx="2" fill="#1f2937"/><rect x="-10" y="25" width="20" height="3" fill="#38bdf8"/>'; if (t === 'tomada_dedicada') g += '<text y="-24" text-anchor="middle" font-size="16" font-weight="800" fill="#b91c1c">D</text>'; }
+  else if (t === 'torre_tomada') g = '<rect x="-20" y="-50" width="40" height="100" rx="8" fill="#e2e8f0" ' + ST + '/>' + [-30, -5, 20, 44].map(y => '<rect x="-11" y="' + (y - 7) + '" width="22" height="14" rx="3" fill="#fff" stroke="#94a3b8" stroke-width="2"/>').join('') + led(0, 48);
   else if (t === 'spot') g = '<circle r="44" fill="#e2e8f0" ' + ST + '/><circle r="31" fill="#cbd5e1"/><circle r="22" fill="#fff7cc" stroke="' + accent + '" stroke-width="3"/><circle r="9" fill="#fde047"/>';
   else if (t === 'plafon' || t === 'ponto_luz') g = '<circle r="46" fill="#f1f5f9" ' + ST + '/><circle r="36" fill="#fff"/><circle r="26" fill="#fef9c3" stroke="' + accent + '" stroke-width="2.5"/>';
   else if (t === 'pendente') g = '<circle r="46" fill="none" stroke="' + accent + '" stroke-width="3" stroke-dasharray="6 5"/><circle r="30" fill="#fde68a" ' + ST + '/><circle r="9" fill="#475569"/>';
@@ -1966,10 +1980,12 @@ function iconeReal(p, sz, accent) {
   else if (t === 'echo_pop') g = '<circle r="44" fill="#a78bfa" stroke="#6d28d9" stroke-width="2.5"/><circle r="26" fill="#8b5cf6"/><circle r="8" fill="#ede9fe"/>';
   else if (t === 'echo_show' || t === 'echo_hub') g = '<rect x="-48" y="-32" width="96" height="62" rx="9" fill="#1f2937" stroke="#0f172a" stroke-width="2.5"/><rect x="-42" y="-26" width="84" height="46" rx="4" fill="#38bdf8"/><circle cx="0" cy="25" r="2.5" fill="#94a3b8"/>';
   else if (t === 'hub') g = placa(64, 64, 12) + '<circle r="16" fill="#1f2937"/>' + led(0, 0);
+  else if (t === 'controle_ir') g = placa(60, 60, 14) + '<circle r="16" fill="#1f2937"/><circle r="7" fill="#ef4444"/>' + [0, 45, 90, 135, 180, 225, 270, 315].map(a => '<line x1="20" x2="28" y1="0" y2="0" transform="rotate(' + a + ')" stroke="#ef4444" stroke-width="2" stroke-dasharray="2 2"/>').join('');
   else if (t === 'tv') g = '<rect x="-50" y="-30" width="100" height="58" rx="4" fill="#0f172a" stroke="#475569" stroke-width="3"/><rect x="-45" y="-25" width="90" height="48" fill="#1e3a8a"/><rect x="-18" y="30" width="36" height="5" rx="2" fill="#475569"/>';
   else if (t === 'ar_condicionado') g = '<rect x="-50" y="-22" width="100" height="44" rx="12" fill="#f8fafc" ' + ST + '/>' + [-8, 0, 8, 16].map(y => '<line x1="-40" x2="40" y1="' + y + '" y2="' + y + '" stroke="#cbd5e1" stroke-width="2.5"/>').join('') + led(38, -12);
   else if (t === 'ventilador') g = '<circle r="46" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3 5"/>' + [0, 120, 240].map(a => '<ellipse cx="0" cy="-24" rx="10" ry="26" transform="rotate(' + a + ')" fill="#cbd5e1" ' + ST + '/>').join('') + '<circle r="9" fill="#475569"/>';
   else if (t === 'cortina') g = '<rect x="-50" y="-6" width="100" height="12" rx="6" fill="#cbd5e1" ' + ST + '/>' + [-34, -17, 0, 17, 34].map(x => '<circle cx="' + x + '" cy="0" r="5" fill="#64748b"/>').join('') + led(44, 0);
+  else if (t === 'persiana') g = '<rect x="-50" y="-26" width="100" height="52" rx="4" fill="#e2e8f0" ' + ST + '/>' + [-18, -6, 6, 18].map(y => '<line x1="-44" x2="44" y1="' + y + '" y2="' + y + '" stroke="#94a3b8" stroke-width="4"/>').join('') + led(44, -20);
   else if (t === 'portao') g = '<rect x="-48" y="-30" width="96" height="60" rx="4" fill="#e2e8f0" ' + ST + '/>' + [-30, -15, 0, 15, 30].map(x => '<line x1="' + x + '" x2="' + x + '" y1="-26" y2="26" stroke="#94a3b8" stroke-width="3"/>').join('') + '<path d="M-20 0 H20 M10 -8 L20 0 L10 8" stroke="' + accent + '" stroke-width="4" fill="none"/>';
   else if (t === 'camera') g = '<circle r="44" fill="#e2e8f0" ' + ST + '/><circle r="32" fill="#0f172a"/><circle r="20" fill="#1e293b"/><circle r="9" fill="#38bdf8"/><circle cx="-5" cy="-5" r="3" fill="#fff"/>';
   else if (t === 'refletor') g = '<rect x="-44" y="-30" width="88" height="56" rx="6" fill="#2b3038" ' + ST + '/><rect x="-36" y="-22" width="72" height="40" rx="3" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>' + [-24, -8, 8, 24].map(x => '<circle cx="' + x + '" cy="-2" r="5" fill="#fde68a"/>').join('') + '<rect x="-8" y="26" width="16" height="16" fill="#2b3038"/>';
@@ -1979,8 +1995,12 @@ function iconeReal(p, sz, accent) {
   else if (t === 'arvore_natal') { g = '<rect x="-6" y="34" width="12" height="12" fill="#7c4a21"/><path d="M0 -50 L22 -18 L12 -18 L32 10 L20 10 L42 38 L-42 38 L-20 10 L-32 10 L-12 -18 L-22 -18 Z" fill="#166534" ' + ST + '/><path d="M0 -60 l4 8 9 1 -7 6 2 9 -8 -5 -8 5 2 -9 -7 -6 9 -1 Z" fill="#facc15"/>'; [[-6, -26, '#ef4444'], [8, -10, '#3b82f6'], [-14, 4, '#facc15'], [14, 18, '#ef4444'], [-24, 26, '#22c55e'], [0, 24, '#3b82f6'], [26, 30, '#facc15'], [-4, -40, '#22c55e']].forEach(q => { g += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="4.5" fill="' + q[2] + '"/>'; }); }
   else if (t === 'ventilador_coluna' || t === 'ventilador_parede') g = '<circle r="44" fill="#f1f5f9" ' + ST + '/>' + [0, 120, 240].map(a => '<ellipse cx="0" cy="-20" rx="11" ry="20" transform="rotate(' + a + ')" fill="#94a3b8"/>').join('') + '<circle r="8" fill="#475569"/>' + [-30, -15, 0, 15, 30].map(x => '<line x1="' + x + '" y1="-40" x2="' + x + '" y2="40" stroke="#cbd5e1" stroke-width="1.5" opacity=".7"/>').join('');
   else if (t === 'climatizador') g = '<rect x="-30" y="-48" width="60" height="96" rx="10" fill="#f8fafc" ' + ST + '/>' + [-30, -20, -10, 0].map(y => '<line x1="-20" x2="20" y1="' + y + '" y2="' + y + '" stroke="#94a3b8" stroke-width="3"/>').join('') + '<rect x="-20" y="14" width="40" height="22" rx="4" fill="#bae6fd" stroke="#7dd3fc" stroke-width="2"/>' + led(0, -40);
+  else if (t === 'aromatizador') g = '<ellipse cx="0" cy="30" rx="26" ry="10" fill="#cbd5e1" ' + ST + '/><path d="M-16 30 L-10 -4 A10 10 0 0 1 10 -4 L16 30 Z" fill="#f8fafc" ' + ST + '/>' + [-6, 0, 6].map((x, i) => '<path d="M' + x + ' -8 Q' + (x + 6) + ' -24 ' + x + ' -40" stroke="#38bdf8" stroke-width="3" fill="none" opacity="' + (.9 - i * .2) + '"/>').join('');
   else if (t === 'sensor' || t === 'sensor_presenca') g = '<circle r="44" fill="#f8fafc" ' + ST + '/><path d="M-22 6 A26 26 0 0 1 22 6" fill="#e5e7eb" stroke="#94a3b8" stroke-width="2"/>' + [-14, 0, 14].map(x => '<line x1="' + x + '" x2="' + x + '" y1="-6" y2="8" stroke="#cbd5e1" stroke-width="2"/>').join('') + led(0, 28);
   else if (t === 'detector') g = '<circle r="44" fill="#f8fafc" ' + ST + '/><circle r="30" fill="none" stroke="#cbd5e1" stroke-width="2"/><circle r="18" fill="none" stroke="#cbd5e1" stroke-width="2"/>' + led(0, 0);
+  else if (t === 'sensor_porta') g = '<rect x="-34" y="-14" width="26" height="28" rx="4" fill="#f8fafc" ' + ST + '/><rect x="8" y="-14" width="26" height="28" rx="4" fill="#e2e8f0" ' + ST + '/>' + led(-21, 0);
+  else if (t === 'sensor_agua') g = '<path d="M0 -40 C18 -14 30 4 30 20 A30 30 0 0 1 -30 20 C-30 4 -18 -14 0 -40 Z" fill="#bae6fd" stroke="#0ea5e9" stroke-width="2.5"/>' + led(0, 16);
+  else if (t === 'sensor_gas') g = '<ellipse cx="-14" cy="0" rx="16" ry="14" fill="#f1f5f9" ' + ST + '/><ellipse cx="12" cy="-6" rx="20" ry="16" fill="#f1f5f9" ' + ST + '/><ellipse cx="4" cy="14" rx="22" ry="14" fill="#f1f5f9" ' + ST + '/>' + led(0, 0);
   else if (t === 'fechadura') g = placa(46, 92, 10) + '<circle cy="-18" r="9" fill="#475569"/><rect x="-6" y="-2" width="12" height="40" rx="5" fill="#94a3b8" stroke="#475569" stroke-width="2"/>';
   else if (t === 'roteador') g = '<rect x="-46" y="-12" width="92" height="40" rx="8" fill="#1f2937" stroke="#0f172a" stroke-width="2.5"/><line x1="-30" x2="-38" y1="-12" y2="-40" stroke="#475569" stroke-width="5" stroke-linecap="round"/><line x1="30" x2="38" y1="-12" y2="-40" stroke="#475569" stroke-width="5" stroke-linecap="round"/>' + led(-26, 16) + led(-12, 16) + led(2, 16);
   else if (t === 'qdc' || t === 'quadro_automacao' || t === 'quadro_rede') { g = '<rect x="-42" y="-50" width="84" height="100" rx="5" fill="#cbd5e1" ' + ST + '/><rect x="-34" y="-42" width="68" height="84" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>'; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) g += '<rect x="' + (-30 + c * 16) + '" y="' + (-36 + r * 19) + '" width="11" height="15" rx="2" fill="' + (t === 'qdc' ? '#1f2937' : '#334155') + '"/>' + (r === 0 && t !== 'qdc' ? led(-24.5 + c * 16, -40) : ''); }
@@ -2031,6 +2051,7 @@ function renderPanel() {
     h += '<label><input type="checkbox" id="chLigs" style="width:auto" ' + (S.ligs ? 'checked' : '') + '> Mostrar ligações</label>';
     h += '<label><input type="checkbox" id="chNomes" style="width:auto" ' + (nomesOn() ? 'checked' : '') + '> Mostrar nomes dos aparelhos</label>';
     h += '<label><input type="checkbox" id="chNomesCom" style="width:auto" ' + (nomesComOn() ? 'checked' : '') + '> Mostrar nomes dos cômodos</label>';
+    h += '<label>Tamanho dos ícones no 2D (só na tela, não altera a medida real)</label><div class="row" id="rowIconeTam">' + [['p', 'Pequeno'], ['m', 'Médio'], ['g', 'Grande']].map(x => '<button data-icone-tam="' + x[0] + '" class="' + (S.iconeTam === x[0] ? 'pri' : '') + '">' + x[1] + '</button>').join('') + '</div>';
     h += '<label><input type="checkbox" id="chDedo" style="width:auto" ' + (S.dedo ? 'checked' : '') + '> Desenhar também com o dedo</label>';
     h += '<label><input type="checkbox" id="chCadeia" style="width:auto" ' + (S.cadeia ? 'checked' : '') + '> Parede por clique: encadear (o fim vira o início da próxima)</label>';
     h += '<label><input type="checkbox" id="chRoda" style="width:auto" ' + (S.rodaZoom ? 'checked' : '') + '> Roda do mouse dá zoom (padrão: pinça dá zoom, roda/2 dedos movem)</label>';
@@ -2173,6 +2194,7 @@ $('#panel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'bIA') return lerComIA();
   if (b.id === 'bRmF') { snap(); P.fundo = null; S.fotoDataUrl = null; S.fotoSuja = true; if (S.tool === 'cal') S.tool = 'rabisco'; return refresh(); }
+  if (b.dataset.iconeTam) { S.iconeTam = b.dataset.iconeTam; try { localStorage.setItem('planta_icone_tam', S.iconeTam); } catch (e) { } renderPanel(); return renderSVG(); }
   const a = b.dataset.act; if (!a) return;
   if (a === 'desel') { S.sel = null; return refresh(); }
   if (a === 'delsel') return apagarSel();
@@ -2391,7 +2413,7 @@ function fimGesto(e, cancel) {
     if (!r.ok) { undo.pop(); toast('Não deu para mover: ' + r.motivo); return refresh(); }
     S.sel = { k: 'comodo', id: r.comodoId }; if (S.ativo) S.ativo = r.comodoId; refresh(); toast('Cômodo movido' + (r.portas ? ' e ligado ao vizinho (porta criada).' : '.')); return;
   }
-  if (g.mode === 'dragPonto' && g.drag) { (g.o ? Object.keys(g.o) : [g.pid]).forEach(i => { const p = getById(P.pontos, i); if (p) { colaMovelParede(p); p.comodo = G.comodoDoPonto(P.comodos, p.x, p.y); } }); return refresh(); }
+  if (g.mode === 'dragPonto' && g.drag) { let calhaOk = 0; (g.o ? Object.keys(g.o) : [g.pid]).forEach(i => { const p = getById(P.pontos, i); if (p) { colaMovelParede(p); p.comodo = G.comodoDoPonto(P.comodos, p.x, p.y); if (p.tipo === 'fita_led') calhaOk += calhaAutoVincular(p); } }); if (calhaOk) toast('Canto em L detectado — as duas fitas formam agora uma só calha vinculada.', 5000); return refresh(); }
   if (g.mode === 'dragHandle' && g.drag) { ajustaParedes(); M.recalc(P); return refresh(); }
   if (g.mode === 'dragParede' && g.drag) { ajustaParedes(); M.recalc(P); P.pontos.forEach(p => { p.comodo = G.comodoDoPonto(P.comodos, p.x, p.y); }); return refresh(); }
   if (g.mode === 'dragAbertura' && g.drag) return refresh();
@@ -2461,6 +2483,7 @@ function tocar(g, w) {
     if (tipo === 'outro' && S.outro) { ex.nome = S.outro.nome; ex.cat = S.outro.cat; ex.sigla = S.outro.sigla; ex.altura = S.outro.altura; }
     snap(); const p = M.novoPonto(P, tipo, x, y, ex); if (tipo === 'ar_condicionado' && P.paredes.length) { const k = G.colar({ x: p.x, y: p.y }, P.paredes, 1e6); if (k) { p.x = Math.round(k.x); p.y = Math.round(k.y); p.parede = k.parede; } } p.comodo = G.comodoDoPonto(P.comodos, p.x, p.y); P.pontos.push(p); S.sel = { k: 'ponto', id: p.id }; S.tool = 'sel';
     colaMovelParede(p);
+    if (tipo === 'fita_led' && calhaAutoVincular(p) > 0) toast('Canto em L detectado — as duas fitas formam agora uma só calha vinculada.', 5000);
     if (tipo === 'interruptor' || tipo === 'botao') { S.tool = 'ligar'; S.lig = { de: p.id, tecla: 1, soLuz: true }; S.sel = null; toast('Interruptor criado. Clique nos pontos de luz que ele comanda (Esc termina). Para ligar outros aparelhos, use a ferramenta Ligar pontos.', 6000); }
     return refresh();
   }
@@ -2471,7 +2494,7 @@ function tocar(g, w) {
       if (S.lig.soLuz && M.catDe(getById(P.pontos, id)) !== 'luz') return toast('Neste modo só pontos de luz. Para outros aparelhos, use a ferramenta “Ligar pontos”.', 4500);
       const o = getById(P.pontos, S.lig.de); snap();
       const l = M.ligar(P, S.lig.de, id, (o.tipo === 'interruptor' || o.tipo === 'botao') ? S.lig.tecla : 0);
-      if (!l) { undo.pop(); toast('Essa ligação já existe.'); } else toast('Ligado: ' + M.nomeDe(o) + ' → ' + M.nomeDe(getById(P.pontos, id)));
+      if (!l) { undo.pop(); toast('Essa ligação já existe.'); } else { if (l.modo === 'principal') propagarVinculoGrupo(id, l.de, l.tecla); toast('Ligado: ' + M.nomeDe(o) + ' → ' + M.nomeDe(getById(P.pontos, id))); }
       return refresh({ panel: false });
     }
     S.lig = { de: null, tecla: 1 }; return refresh({ panel: false });
@@ -3060,7 +3083,7 @@ function aplicaRealtimeTuya(row) {
   if (i >= 0) S.tuya.lista[i] = Object.assign({}, antes, row); else S.tuya.lista.push(row);
   if (pendenteAntes && row.estado && row.estado.pendente === false) {
     const d = row.ponto_id && T3.devs && T3.devs[row.ponto_id], nome = d ? (M.nomeDe(d.p) || 'Aparelho') : (row.nome || 'Aparelho');
-    toast(row.estado.confirmado ? nome + ' ' + (row.estado.on ? 'ligado' : 'desligado') + ' (confirmado pelo aparelho)' : nome + ': comando não confirmado — estado real é ' + (row.estado.on ? 'ligado' : 'desligado'), row.estado.confirmado ? 3000 : 6000);
+    toast(row.estado.confirmado ? nome + ' ' + (row.estado.on ? 'ligado' : 'desligado') + ' (confirmado pelo aparelho)' : row.estado.offline ? nome + ' parece offline — comando enviado, sem confirmação' : nome + ': comando não confirmado — estado real é ' + (row.estado.on ? 'ligado' : 'desligado'), row.estado.confirmado ? 3000 : 6000);
   }
   aplicaEstadosTuya(false);
 }
@@ -3353,6 +3376,35 @@ function colaMovelParede(p) {   // prateleira e nicho: encostam na parede mais p
   const w = getById(P.paredes, c.parede); if (!w) return; const q = wallGeo(w); let nx = q.nx, ny = q.ny; if ((p.x - c.x) * nx + (p.y - c.y) * ny < 0) { nx = -nx; ny = -ny; }
   const T = M.TIPOS[p.tipo], D = +p.prof || T.mov[1], off = (w.esp || 15) / 2 + D / 2 + .5; p.x = Math.round((c.x + nx * off) * 10) / 10; p.y = Math.round((c.y + ny * off) * 10) / 10; p.rot = Math.round(((Math.atan2(-nx, ny) * 180 / Math.PI) + 360) % 360);
 }
+/* calha de LED em L: duas fitas que se encostam formando um canto (direções bem diferentes) virão a ser tratadas como uma só calha — mesmo p.grupo
+   e, se uma já tiver interruptor principal, a outra herda a mesma tecla automaticamente (sem precisar agrupar manualmente no 3D) */
+function calhaEndpoints(p) {
+  if (p.tipo !== 'fita_led' || !P.paredes.length) return null;
+  let b = null; P.paredes.forEach(w => { const r = G.projT(w, p.x, p.y); if (!b || r.d < b.d) b = { d: r.d, w }; });
+  if (!b) return null;
+  const q = wallGeo(b.w), comp = Math.max(10, +p.comp || 200), hx = q.ux * comp / 2, hy = q.uy * comp / 2;
+  return { a: [p.x - hx, p.y - hy], b: [p.x + hx, p.y + hy], ux: q.ux, uy: q.uy };
+}
+function propagarVinculoGrupo(paraId, de, tecla) {
+  const p = getById(P.pontos, paraId); if (!p || !p.grupo) return;
+  P.pontos.forEach(q => { if (q.id === p.id || q.grupo !== p.grupo) return; if (P.ligacoes.some(l => l.para === q.id && l.modo === 'principal')) return; P.ligacoes.push({ id: M.id(P, 'l'), de, para: q.id, tecla, modo: 'principal', obs: '' }); });
+}
+function calhaAutoVincular(p) {
+  const e1 = calhaEndpoints(p); if (!e1) return 0; let n = 0;
+  const TOL = 20, perto = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= TOL;
+  P.pontos.forEach(q => {
+    if (q.id === p.id || q.tipo !== 'fita_led') return;
+    const e2 = calhaEndpoints(q); if (!e2) return;
+    const toca = perto(e1.a, e2.a) || perto(e1.a, e2.b) || perto(e1.b, e2.a) || perto(e1.b, e2.b);
+    if (!toca || Math.abs(e1.ux * e2.ux + e1.uy * e2.uy) >= .35) return;   /* produto escalar baixo = direções bem diferentes (canto em L) */
+    if (p.grupo && q.grupo && p.grupo !== q.grupo) { const velho = q.grupo; P.pontos.forEach(x => { if (x.grupo === velho) x.grupo = p.grupo; }); }
+    const gid = p.grupo || q.grupo || ('g' + Date.now().toString(36)); p.grupo = gid; q.grupo = gid; n++;
+    const lp = P.ligacoes.find(l => l.para === p.id && l.modo === 'principal'), lq = P.ligacoes.find(l => l.para === q.id && l.modo === 'principal');
+    if (lp && !lq) P.ligacoes.push({ id: M.id(P, 'l'), de: lp.de, para: q.id, tecla: lp.tecla, modo: 'principal', obs: '' });
+    else if (lq && !lp) P.ligacoes.push({ id: M.id(P, 'l'), de: lq.de, para: p.id, tecla: lq.tecla, modo: 'principal', obs: '' });
+  });
+  return n;
+}
 function topoDe(t) {
   if (!M.tops) { try { M.tops = JSON.parse(localStorage.getItem('planta_topos_v3') || '{}') || {}; } catch (e) { M.tops = {}; } }
   if (M.tops[t]) return M.tops[t]; if (S.topErro && S.topErro[t]) return null;
@@ -3603,6 +3655,27 @@ function aparelho3D(p, o) {
     R.teclas = teclas; R.setTecla = (i, on) => { const q = teclas[i]; if (!q) return; q.led.material.emissiveIntensity = q.tomada ? (on ? 2.2 : 0) : (on ? 2.6 : .6); if (q.anel) q.anel.material.color.setHex(on ? 0x60a5fa : 0xa9b4c1); };
     teclas.forEach(q => R.setTecla(q.i, false)); return R;
   }
+  if (t === 'interruptor' && p.tela) {
+    /* painel com tela: mesma placa do interruptor comum, com uma tela retangular acima da fileira de teclas (medida pela diagonal em p.polegadas, igual à tv) */
+    const diag = p.polegadas || 8, sw = diag * 2.54 * .78, sh = diag * 2.54 * .58, n = Math.min(4, p.teclas || 2), kh = 3.6, W = sw + 3, H = sh + kh + 3.4;
+    B(W, H, 1, std(0xe9ecef, { roughness: .35 }), 0, 0, .5);
+    const telaMat = std(0x05070a, { roughness: .15, metalness: .5, emissive: new THREE.Color(0x38bdf8), emissiveIntensity: .25 });
+    const sc = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), telaMat); sc.position.set(0, (H - sh) / 2 - .9, 1.06); G3.add(sc);
+    const kw = (W - 2.2) / n, ky = -H / 2 + kh / 2 + 1.1, teclas = [];
+    for (let i = 0; i < n; i++) {
+      const pv = new THREE.Group(), cx = -(W - 2.2) / 2 + kw * i + kw / 2;
+      pv.position.set(cx, ky, 1.15); G3.add(pv);
+      const k = new THREE.Mesh(new THREE.BoxGeometry(kw - .35, kh - .4, .9), std(0xfafbfc, { roughness: .3 })); k.position.z = .3; k.castShadow = true; pv.add(k);
+      const led = new THREE.Mesh(new THREE.CircleGeometry(.26, 12), std(0x000000, { emissive: new THREE.Color(0xfb923c), emissiveIntensity: 0 })); led.position.set(0, -(kh - .4) / 2 + .55, .76); pv.add(led);
+      k.userData = { tecla: { sw: p.id, t: i + 1 } }; R.hit.push(k); teclas.push({ pv, led, i });
+    }
+    { const pw = W * 3 / n, ph = kh * 3, inv = new THREE.MeshBasicMaterial({ visible: false });
+      for (let i = 0; i < n; i++) { const z = new THREE.Mesh(new THREE.BoxGeometry(pw, ph, .8), inv); z.position.set(-W * 1.5 + pw * i + pw / 2, ky, 2.6); z.userData = { tecla: { sw: p.id, t: i + 1 } }; G3.add(z); R.hit.push(z); T3.zonas.push({ m: z, base: Math.max(pw, ph), sw: p.id, t: i + 1 }); } }
+    R.teclas = teclas; R.setTecla = (i, on) => { const q = teclas[i]; if (!q) return; q.pv.rotation.x = on ? -.14 : .14; q.led.material.emissiveIntensity = on ? 2.2 : 0; };
+    teclas.forEach(q => R.setTecla(q.i, false));
+    R.on = false; R.set = on => { R.on = on; telaMat.emissiveIntensity = on ? .8 : .25; telaMat.emissiveMap = on ? texTela() : null; telaMat.needsUpdate = true; };
+    return R;
+  }
   if (t === 'interruptor' || t === 'botao') {
     const n = t === 'botao' ? 4 : Math.min(4, p.teclas || 1), W = n >= 4 ? 10.2 : 8.5, H = n >= 4 ? 10.2 : 8.5;
     B(W, H, 1, std(0xe9ecef, { roughness: .35 }), 0, 0, .5); B(W - 1.6, H - 1.6, .25, std(0xd6dae0), 0, 0, 1.05);
@@ -3623,6 +3696,11 @@ function aparelho3D(p, o) {
     const dupla = t === 'tomada_dupla', W = dupla ? 14.5 : 8.5; B(W, 8.5, 1, std(0xe9ecef, { roughness: .35 }), 0, 0, .5);
     (dupla ? [-3.4, 3.4] : [0]).forEach(x => { const tq = tomadaNBR3D(t === 'tomada_20a' || t === 'tomada_dedicada'); tq.position.set(x, .3, 1.0); if (dupla) tq.scale.setScalar(.82); G3.add(tq); });   /* padrão brasileiro NBR 14136 */
     if (t === 'tomada_usb') B(2.6, 1, .4, std(0x2563eb), 0, -3, 1.05); if (t === 'tomada_20a' || t === 'tomada_dedicada') B(8.5, 1, .2, std(0xea580c), 0, 3.4, 1.02); return R;
+  }
+  if (t === 'torre_tomada') {   /* torre de tomadas de piso: coluna cilíndrica com 4 tomadas NBR empilhadas na mesma face */
+    const H = 60; Cy(4.2, 4.2, H, std(0xe9ecef, { roughness: .4 }), 0, H / 2, 0, 24);
+    [10, 24, 38, 52].forEach(y => { const tq = tomadaNBR3D(false); tq.scale.setScalar(1.3); tq.position.set(0, y, 4.3); G3.add(tq); });
+    return R;
   }
   if (t === 'spot') {
     const lente = luzMat(0xffdba6), h = halo(75, 0xffdba6, -3); Cy(4.9, 4.9, .6, std(0xeceff2), 0, -.3, 0, 36); Cy(4.2, 3.6, 1.0, prata, 0, -.9, 0, 36); Cy(3.1, 3.1, .3, lente, 0, -1.4, 0, 36);
@@ -3763,6 +3841,7 @@ function aparelho3D(p, o) {
     return R;
   }
   if (t === 'hub') { Cy(4.6, 4.6, 3.2, branco, 0, 0, 0, 32); Cy(4.4, 4.4, .3, std(0x38bdf8, { emissive: new THREE.Color(0x38bdf8), emissiveIntensity: .6 }), 0, 1.7, 0); return R; }
+  if (t === 'controle_ir') { Cy(3.4, 3.4, 1.6, branco, 0, -.8, 0, 24); Cy(1.2, 1.2, .3, std(0x0f172a, { emissive: new THREE.Color(0xef4444), emissiveIntensity: .6 }), 0, -1.65, 0, 16); return R; }
   if (t === 'soundbar') {   // barra de som: corpo em tecido escuro, grade frontal, LED de estado
     const L = Math.max(40, +p.larg || 100), grade = std(0x15171b, { roughness: .95 }), corpo = std(0x1d2025, { roughness: .45, metalness: .2 });
     B(L, 6.5, 9, corpo, 0, 0, 0); B(L - 2, 5, .6, grade, 0, 0, 4.7); B(L * .25, .5, .6, std(0x2b2f36), -L * .3, 2.2, 4.9);
@@ -3793,6 +3872,19 @@ function aparelho3D(p, o) {
     const gv = pano.geometry.attributes.position; for (let i = 0; i < gv.count; i++) gv.setZ(i, Math.sin(gv.getX(i) * .55) * 1.6); pano.geometry.computeVertexNormals();
     R.set = on => { pv.scale.x = on ? .16 : 1; }; return R;
   }
+  if (t === 'persiana') {   /* persiana motorizada: lâminas horizontais que recolhem (escala em y) quando abertas */
+    const span = p.larg || 120, alt = Math.max(80, (o.wy || 250) - 6), grp = new THREE.Group(); grp.position.set(0, 0, 4); G3.add(grp);
+    B(span + 4, 3, 3.2, std(0xdfe2e6), 0, alt / 2 + 2, 0);
+    const n = Math.max(6, Math.round(alt / 8)), passo = alt / n, slats = [];
+    for (let i = 0; i < n; i++) { const sl = new THREE.Mesh(new THREE.BoxGeometry(span, passo * .82, 1.4), std(0xc7cbd1, { roughness: .5, metalness: .15 })); sl.position.set(0, alt / 2 - (i + .5) * passo, 0); grp.add(sl); slats.push({ sl, y0: alt / 2 - (i + .5) * passo }); }
+    R.set = on => { slats.forEach(q => { q.sl.scale.y = on ? .08 : 1; q.sl.position.y = on ? alt / 2 : q.y0; }); }; return R;
+  }
+  if (t === 'aromatizador') {   /* aromatizador: corpo com borda luminosa e névoa (cone translúcido) que aparece ligado */
+    Cy(4.2, 5.2, 7, std(0xf8fafc, { roughness: .3 }), 0, 3.5, 0, 28);
+    const anelA = std(0x0f172a, { emissive: new THREE.Color(0x38bdf8), emissiveIntensity: 0 }); Cy(1.6, 1.6, .4, anelA, 0, 7.2, 0, 16);
+    const mist = new THREE.Mesh(new THREE.ConeGeometry(2.6, 10, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0, depthWrite: false })); mist.position.set(0, 12, 0); G3.add(mist);
+    R.on = false; R.set = on => { R.on = on; anelA.emissiveIntensity = on ? 2 : 0; mist.material.opacity = on ? .35 : 0; }; return R;
+  }
   if (t === 'camera') {
     Cy(4.6, 4.6, 1.6, branco, 0, -.8, 0, 32); const dome = new THREE.Mesh(new THREE.SphereGeometry(4.2, 28, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), std(0x15181d, { roughness: .1, metalness: .5, transparent: true, opacity: .92 })); add(dome, 0, -1.6, 0);
     Cy(1.6, 1.6, 1, std(0x050608), 0, -4, 1.2, 16); return R;
@@ -3800,6 +3892,9 @@ function aparelho3D(p, o) {
   if (t === 'sensor' || t === 'sensor_presenca') { Cy(3.6, 3.6, 2.2, branco, 0, -1.1, 0, 32); const l = new THREE.Mesh(new THREE.SphereGeometry(2.4, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), std(0xfdfdfd, { transparent: true, opacity: .85 })); add(l, 0, -2.2, 0); return R; }
   if (t === 'detector') { Cy(5, 5, 3.6, branco, 0, -1.8, 0, 36); Cy(1.2, 1.2, .5, std(0xdc2626, { emissive: new THREE.Color(0xdc2626), emissiveIntensity: .5 }), 3, -3.8, 0, 12); return R; }
   if (t === 'fechadura') { B(6, 23, 2.4, std(0x23262b, { metalness: .6, roughness: .3 }), 0, 0, 1.2); B(11, 2, 2.4, prata, 2.4, -2, 3.4); B(4, 4.5, .4, std(0x111317), 0, 6.5, 2.6); return R; }
+  if (t === 'sensor_porta') { B(3, 5, 1.4, branco, -2, 0, .7); B(3, 5, 1.4, std(0xdbe1e8), 2, 0, .7); return R; }   /* par magnético porta/batente, montado afastado */
+  if (t === 'sensor_agua') { Cy(3.2, 3.2, 1, std(0xbae6fd, { roughness: .3 }), 0, -1.2, 0, 24); Cy(1, 1, .3, std(0x0ea5e9, { emissive: new THREE.Color(0x0ea5e9), emissiveIntensity: .5 }), 0, -.6, 0, 16); return R; }
+  if (t === 'sensor_gas') { B(6, 8, 2.6, branco, 0, 0, 1.3); B(4, 1, .4, std(0xcbd5e1), 0, 1.5, 2.6); return R; }
   if (t === 'roteador') {
     B(22, 3.2, 15, std(0x121418, { roughness: .4 }), 0, 0, 0); [-8, 8].forEach(x => { const a = Cy(.45, .45, 17, std(0x1b1e23), x, 10, -5, 10); a.rotation.z = x > 0 ? -.12 : .12; });
     B(3, .3, .3, std(0x22c55e, { emissive: new THREE.Color(0x22c55e), emissiveIntensity: 1.8 }), 0, .6, 7.7); return R;
@@ -3871,7 +3966,11 @@ function renderSwVirtual() {
   el.innerHTML = '<div class="swh"><b>' + esc(M.nomeDe(sw)) + '</b><button class="swx" title="Fechar (Esc)">✕</button></div><div class="swg" style="grid-template-columns:repeat(' + cols + ',auto)">' + teclas + '</div>';
 }
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && S.swv) fechaSwVirtual(); });
-/* ===================== agrupar aparelhos (shift+clique seleciona, Cmd/Ctrl+G vincula todos a uma tecla) ===================== */
+/* ===================== agrupar aparelhos (shift+clique seleciona, Cmd/Ctrl+G vincula todos a uma tecla, Cmd/Ctrl+U desagrupa) =====================
+   Agrupar grava DUAS coisas: a liga​ção real (P.ligacoes, o que de fato comanda o aparelho) e um grupo.id compartilhado (q.grupo),
+   que é só uma marca de "esses pontos foram agrupados juntos" (mesmo campo do agrupamento visual antigo do 2D). Desagrupar (⌘U)
+   apaga só a marca — a ligação com o interruptor NUNCA some sozinha, só se alguém desvincular manualmente a tecla no painel
+   "Teclas e vínculos" (seleciona o interruptor em 2D). */
 S.selMulti = new Set();
 function toggleSelMulti(id) { if (S.selMulti.has(id)) S.selMulti.delete(id); else S.selMulti.add(id); renderSelMulti(); }
 function renderSelMulti() {
@@ -3881,27 +3980,53 @@ function renderSelMulti() {
     el = document.createElement('div'); el.id = 'selMulti';
     el.style.cssText = 'position:fixed;left:50%;top:66px;transform:translateX(-50%);z-index:60;background:#1f2937;color:#fff;padding:8px 14px;border-radius:12px;font:600 12px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4);display:flex;gap:10px;align-items:center;max-width:90vw';
     (document.getElementById('v3d') || document.body).appendChild(el);
-    el.addEventListener('click', e => { if (e.target.closest('[data-sm=limpar]')) { S.selMulti.clear(); renderSelMulti(); } else if (e.target.closest('[data-sm=agrupar]')) agruparSelecao(); });
+    el.addEventListener('click', e => { if (e.target.closest('[data-sm=limpar]')) { S.selMulti.clear(); renderSelMulti(); } else if (e.target.closest('[data-sm=agrupar]')) agruparSelecao(); else if (e.target.closest('[data-sm=desagrupar]')) desagruparSelecao(); });
   }
+  const temGrupo = [...S.selMulti].some(id => { const p = getById(P.pontos, id); return p && p.grupo; });
   const nomes = [...S.selMulti].map(id => { const p = getById(P.pontos, id); return p ? M.nomeDe(p) : '?'; }).join(', ');
-  el.innerHTML = '<span>' + n + ' selecionado' + (n > 1 ? 's' : '') + ': ' + esc(nomes) + '</span><button data-sm="agrupar" class="pri" style="padding:4px 10px">⌘G agrupar</button><button data-sm="limpar" style="all:unset;cursor:pointer;color:#f87171;padding:0 4px">✕</button>';
+  el.innerHTML = '<span>' + n + ' selecionado' + (n > 1 ? 's' : '') + ': ' + esc(nomes) + '</span><button data-sm="agrupar" class="pri" style="padding:4px 10px">⌘G agrupar</button>' + (temGrupo ? '<button data-sm="desagrupar" style="padding:4px 10px">⌘U desagrupar</button>' : '') + '<button data-sm="limpar" style="all:unset;cursor:pointer;color:#f87171;padding:0 4px">✕</button>';
 }
 async function agruparSelecao() {
   const ids = [...S.selMulti];
   if (ids.length < 2) return toast('Shift+clique em pelo menos 2 aparelhos no 3D antes de agrupar.', 5000);
-  const switches = P.pontos.filter(p => p.tipo === 'interruptor' || p.tipo === 'botao');
-  if (!switches.length) return toast('Crie um interruptor na planta antes de agrupar aparelhos a ele.', 5000);
-  const opts = []; switches.forEach(sw => { const n = canaisSw(sw); for (let t = 1; t <= n; t++) opts.push([sw.id + '|' + t, M.nomeDe(sw) + ' — ' + rotTeclaSw(sw, t)]); });
-  const r = await modal('Agrupar ' + ids.length + ' aparelhos numa tecla', [{ k: 'alvo', rot: 'Vincular à tecla', tipo: 'select', val: opts[0][0], opts }], 'Agrupar');
-  if (!r || !r.alvo) return;
-  const [swId, tecStr] = r.alvo.split('|'), tec = +tecStr;
+  /* 1) algum dos selecionados já É um interruptor/botão? vincula direto a ele, sem perguntar. */
+  let swId = ids.find(id => { const p = getById(P.pontos, id); return p && (p.tipo === 'interruptor' || p.tipo === 'botao'); });
+  let tec = 1;
+  /* 2) senão, algum dos selecionados já tem vínculo com algum interruptor? os outros herdam a mesma tecla. */
+  if (!swId) { const existente = ids.map(id => P.ligacoes.find(l => l.para === id)).find(Boolean); if (existente) { swId = existente.de; tec = existente.tecla || 1; } }
+  /* 3) nada disso: pergunta a tecla, como sempre. */
+  if (!swId) {
+    const switches = P.pontos.filter(p => p.tipo === 'interruptor' || p.tipo === 'botao');
+    if (!switches.length) return toast('Crie um interruptor na planta antes de agrupar aparelhos a ele.', 5000);
+    const opts = []; switches.forEach(sw => { const n = canaisSw(sw); for (let t = 1; t <= n; t++) opts.push([sw.id + '|' + t, M.nomeDe(sw) + ' — ' + rotTeclaSw(sw, t)]); });
+    const r = await modal('Agrupar ' + ids.length + ' aparelhos numa tecla', [{ k: 'alvo', rot: 'Vincular à tecla', tipo: 'select', val: opts[0][0], opts }], 'Agrupar');
+    if (!r || !r.alvo) return;
+    const [sw2, tecStr] = r.alvo.split('|'); swId = sw2; tec = +tecStr;
+  }
+  const alvos = ids.filter(id => id !== swId);   /* o próprio interruptor não se vincula a si mesmo */
   snap();
-  P.ligacoes = P.ligacoes.filter(l => !ids.includes(l.para));   /* cada aparelho só pode estar numa tecla por vez */
-  ids.forEach(id => P.ligacoes.push({ id: M.id(P, 'l'), de: swId, para: id, tecla: tec }));
+  const gid = 'g' + Date.now().toString(36);
+  ids.forEach(id => { const q = getById(P.pontos, id); if (q) q.grupo = gid; });
+  P.ligacoes = P.ligacoes.filter(l => !alvos.includes(l.para));   /* cada aparelho só pode estar numa tecla por vez */
+  alvos.forEach(id => P.ligacoes.push({ id: M.id(P, 'l'), de: swId, para: id, tecla: tec }));
   S.selMulti.clear(); renderSelMulti(); refresh();
   toast(ids.length + ' aparelhos agrupados — essa tecla agora liga/desliga todos juntos.', 6000);
 }
-window.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'g' && S.tab === 'v3d' && S.selMulti.size) { e.preventDefault(); agruparSelecao(); } });
+function desagruparSelecao() {
+  const ids = [...S.selMulti];
+  if (!ids.length) return toast('Shift+clique nos aparelhos do grupo antes de desagrupar.', 5000);
+  const grupos = new Set(ids.map(id => { const q = getById(P.pontos, id); return q && q.grupo; }).filter(Boolean));
+  const todos = grupos.size ? P.pontos.filter(p => grupos.has(p.grupo)).map(p => p.id) : ids;
+  snap();
+  todos.forEach(id => { const q = getById(P.pontos, id); if (q) delete q.grupo; });
+  S.selMulti.clear(); renderSelMulti(); refresh();
+  toast(todos.length + ' aparelhos desagrupados — o vínculo com o interruptor continua (desvincule a tecla no painel se quiser tirar de vez).', 7000);
+}
+window.addEventListener('keydown', e => {
+  if (!(e.metaKey || e.ctrlKey) || S.tab !== 'v3d' || !S.selMulti.size) return;
+  if (e.key.toLowerCase() === 'g') { e.preventDefault(); agruparSelecao(); }
+  else if (e.key.toLowerCase() === 'u') { e.preventDefault(); desagruparSelecao(); }
+});
 function alternarTecla3(sw, tec) {
   { const vt = !window.PLANTA_VIEW && vincTecla(sw, tec); if (vt) return tuyaPushTecla(vt, sw, tec); }
   { const vh = !window.PLANTA_VIEW && vincTeclaHA(sw, tec); if (vh) return vh.comando_permitido ? haPushTecla(vh, sw, tec) : toast('Essa tecla vem do Home Assistant — ainda não está liberada para comando.'); }
