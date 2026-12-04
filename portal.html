@@ -498,7 +498,7 @@ window.DOMOTICA_CFG = {
     var cenas = C.cenas.length ? '<h4>Cenas rápidas</h4><div class="cenas">' + C.cenas.map(function (c) { return '<button class="cena' + (C.pend['cena:' + c.id] ? ' on' : '') + '" data-cena="' + esc(c.id) + '">' + ctlIco(c.icone) + esc(c.nome) + '</button>'; }).join('') + '</div>' : '';
     var porC = {}; C.aparelhos.forEach(function (a) { (porC[a.comodo || 'Outros'] = porC[a.comodo || 'Outros'] || []).push(a); });
     var lista = Object.keys(porC).sort().map(function (k) { return '<div class="grp">' + esc(k) + '</div>' + porC[k].map(function (a) { var on = ctlLigado(a), pe = C.pend[a.id];
-      var st = pe ? 'Enviando…' : (on ? 'Ligado' : 'Desligado') + (a.estado && a.estado.confirmado === false ? ' · sem confirmação' : '') + (a.cliente_pode ? '' : ' · só visualização');
+      var st = pe ? 'Enviando…' : (on ? 'Ligado' : 'Desligado') + (a.estado && a.estado.confirmado === false ? (a.estado.offline ? ' · aparelho offline' : ' · sem confirmação') : '') + (a.cliente_pode ? '' : ' · só visualização');
       return '<div class="ap' + (on ? ' on' : '') + '"><span class="ic">' + ctlIco(ctlTipo(a.tipo)) + '</span><div class="t"><b>' + esc(a.nome) + '</b><span>' + st + '</span></div><button class="sw' + (on ? ' on' : '') + '" data-ctl="' + esc(a.id) + '"' + (a.cliente_pode && !pe ? '' : ' disabled') + ' aria-label="' + (on ? 'Desligar ' : 'Ligar ') + esc(a.nome) + '"></button></div>'; }).join(''); }).join('');
     return '<div class="ctl" id="ctl"><div class="cab"><b>' + esc(C.casa ? C.casa.nome : 'Minha casa') + '</b><span class="cm">' + acesas + ' de ' + luzes.length + ' luzes acesas</span></div>' +
       ctlMapa(C) + cenas + '<h4>Aparelhos</h4><div class="lst">' + lista + '</div>' +
@@ -511,7 +511,7 @@ window.DOMOTICA_CFG = {
   var MC_PLUG = '<svg viewBox="0 0 220 150"><rect x="62" y="18" width="96" height="114" rx="18" fill="#efece6" stroke="#9a978f"/><rect x="74" y="30" width="72" height="90" rx="12" fill="#e2ded6"/><path d="M110 50l20 11v24l-20 11-20-11V61z" fill="#cfcac0" stroke="#a9a49a"/><circle cx="96" cy="74" r="5" fill="#3b3a37"/><circle cx="124" cy="74" r="5" fill="#3b3a37"/><circle cx="110" cy="64" r="5" fill="#3b3a37"/><circle cx="110" cy="112" r="4" fill="__B__"/></svg>';
   function mcFiltros() { return [['all', 'estrela', 'Todos'], ['luz', 'luz', 'Iluminação'], ['tomada', 'tomada', 'Tomadas'], ['interruptor', 'interruptor', 'Interruptores']].map(function (f) { return '<button data-mcf="' + f[0] + '" class="' + (MC.filtro === f[0] ? 'active' : '') + '" title="' + f[2] + '" aria-label="' + f[2] + '">' + ctlIco(f[1]) + '</button>'; }).join(''); }
   function mcComodos(C) { var por = {}; C.aparelhos.forEach(function (a) { (por[a.comodo || 'Outros'] = por[a.comodo || 'Outros'] || []).push(a); }); return por; }
-  function mcLinha(a, C) { var on = ctlLigado(a), pe = C.pend[a.id]; return '<div class="row"><span>' + esc(a.nome) + '<br><span class="muted">' + (pe ? 'Enviando…' : (on ? 'Ligado' : 'Desligado')) + (a.cliente_pode ? '' : ' · só visualização') + '</span></span><button class="switch' + (on ? ' on' : '') + '" data-ctl="' + esc(a.id) + '"' + (a.cliente_pode && !pe ? '' : ' disabled') + ' aria-label="' + (on ? 'Desligar ' : 'Ligar ') + esc(a.nome) + '"></button></div>'; }
+  function mcLinha(a, C) { var on = ctlLigado(a), pe = C.pend[a.id]; var st = pe ? 'Enviando…' : (on ? 'Ligado' : 'Desligado') + (a.estado && a.estado.confirmado === false ? (a.estado.offline ? ' · offline' : ' · sem confirmação') : ''); return '<div class="row"><span>' + esc(a.nome) + '<br><span class="muted">' + st + (a.cliente_pode ? '' : ' · só visualização') + '</span></span><button class="switch' + (on ? ' on' : '') + '" data-ctl="' + esc(a.id) + '"' + (a.cliente_pode && !pe ? '' : ' disabled') + ' aria-label="' + (on ? 'Desligar ' : 'Ligar ') + esc(a.nome) + '"></button></div>'; }
   function pintarCasa() {
     var C = D.ctl, por = mcComodos(C), luzes = C.aparelhos.filter(function (a) { return ctlTipo(a.tipo) === 'luz'; }), acesas = luzes.filter(ctlLigado).length;
     var tom = C.aparelhos.filter(function (a) { return ctlTipo(a.tipo) === 'tomada'; }), tomOn = tom.filter(ctlLigado).length;
@@ -617,8 +617,30 @@ window.DOMOTICA_CFG = {
     var r = await sb.functions.invoke('comandar', { body: { tipo: 'tuya', alvo_id: id, on: quer, origem: 'portal', intencao: true } });
     delete C.pend[id]; var d = r.data;
     if (r.error) { try { d = await r.error.context.json(); } catch (e) { d = null; } a.estado = antes; toast((d && d.msg) || 'Não foi possível enviar o comando.'); }
-    else if (d && d.ok) { a.estado = { on: d.on, confirmado: d.confirmado }; a.estado_em = new Date().toISOString(); if (!d.confirmado) toast('Comando enviado. O aparelho ainda não confirmou.'); }
+    else if (d && d.ok) {
+      a.estado = { on: d.on, confirmado: d.confirmado, pendente: d.pendente }; a.estado_em = new Date().toISOString();
+      toast(d.pendente ? 'Comando enviado, confirmando…' : (d.confirmado ? (d.on ? 'Ligado (confirmado).' : 'Desligado (confirmado).') : 'Comando enviado. O aparelho ainda não confirmou.'));
+      if (d.pendente) confirmarLogo(id);
+    }
     repintarControle();
+  }
+  /* depois de um comando pendente, confere o estado real algumas vezes nos primeiros segundos — em vez de
+     esperar o próximo poll de 30s (setInterval acima). Reaproveita a mesma RPC do poll normal; nunca reenvia
+     o comando, só lê. Limitado a 3 consultas, 1,2 s/2,2 s/3,8 s depois do clique. */
+  function confirmarLogo(id) { [1200, 2200, 3800].forEach(function (ms) { setTimeout(function () { atualizarControleAparelho(id); }, ms); }); }
+  async function atualizarControleAparelho(id) {
+    var C = D.ctl; if (!C) return;
+    var r = await sb.rpc('portal_aparelhos', { p_residencia: null }); if (r.error || !r.data) return;
+    var novo = r.data.filter(function (x) { return x.id === id; })[0]; if (!novo) return;
+    var i = C.aparelhos.findIndex(function (x) { return x.id === id; }); if (i < 0) return;
+    var antes = C.aparelhos[i].estado || {};
+    C.aparelhos[i] = novo;
+    if (antes.pendente !== false && novo.estado && novo.estado.pendente === false) {
+      repintarControle();
+      if (novo.estado.confirmado) toast(novo.nome + ' — ' + (novo.estado.on ? 'ligado' : 'desligado') + ' (confirmado).');
+      else if (novo.estado.offline) toast(novo.nome + ' parece offline — o comando foi enviado, mas o aparelho não confirmou.');
+      else toast(novo.nome + ' — comando enviado, ainda sem confirmação do aparelho.');
+    } else repintarControle();
   }
   async function cenaCliente(id) {
     var C = D.ctl, c = C.cenas.filter(function (x) { return x.id === id; })[0]; if (!c || C.pend['cena:' + id]) return;
